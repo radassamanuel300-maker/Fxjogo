@@ -1,0 +1,5005 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Física em Corrida</title>
+  <meta name="description" content="Jogo educativo de corrida infinita em português europeu que ensina física através de cinemática real e portas de perguntas." />
+  <meta property="og:title" content="Física em Corrida" />
+  <meta property="og:description" content="Corre, desvia-te dos obstáculos e resolve desafios de física em tempo real." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #FBF8F1;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1ECE0;
+      --border-hairline: #CFC7B4;
+      --border-strong: #9E947E;
+      --ink-primary: #1A2230;
+      --ink-muted: #4B5565;
+      --accent-cobalt: #1B4D9E;
+      --accent-cobalt-hover: #143B7B;
+      --accent-teal: #0B6E64;
+      --accent-vermilion: #B92B1C;
+      --accent-ochre: #9A5B00;
+      --accent-ochre-fill: #E09F1F;
+      --accent-plum: #6D3B8E;
+      --grid-line: rgba(27, 77, 158, 0.065);
+      --grid-major: rgba(27, 77, 158, 0.12);
+      --font-display: 'Bricolage Grotesque', 'Trebuchet MS', 'Segoe UI', sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-card: 0 2px 10px rgba(26, 34, 48, 0.08);
+      --ui-scale: 1;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    html.large-text {
+      --ui-scale: 1.15;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: calc(16px * var(--ui-scale));
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    body {
+      background-image:
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent-cobalt);
+      outline-offset: 2px;
+    }
+
+    /* App Stage & Canvas */
+    #app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Storage warning notice */
+    .storage-banner {
+      position: fixed;
+      bottom: calc(12px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-ochre);
+      color: var(--ink-primary);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-card);
+      max-width: calc(100vw - 24px);
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+      padding:
+        calc(12px + var(--safe-top))
+        calc(16px + var(--safe-right))
+        calc(14px + var(--safe-bottom))
+        calc(16px + var(--safe-left));
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    body[data-state="playing"] #hud,
+    body[data-state="paused"] #hud {
+      display: flex;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+
+    .hud-cluster {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+
+    .hud-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      flex-shrink: 0;
+    }
+
+    .hud-kicker {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+      font-weight: 600;
+      line-height: 1.1;
+      color: var(--ink-primary);
+    }
+
+    .hud-lives {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .life-pip {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 112px;
+      flex: 1 1 auto;
+    }
+
+    .hud-bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .hud-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-cobalt);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    /* Power-up + Env strip */
+    .hud-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .hud-env-note {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .hud-powerup {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--accent-plum);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-card);
+      white-space: nowrap;
+    }
+
+    .hud-powerup.active {
+      display: inline-flex;
+    }
+
+    /* Quiz Question Banner (non-blocking top card during gate approach) */
+    .quiz-banner {
+      margin: 8px auto 0;
+      width: min(760px, 100%);
+      background: rgba(255, 255, 255, 0.97);
+      border: 2px solid var(--accent-cobalt);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      box-shadow: 0 6px 20px rgba(26, 34, 48, 0.14);
+      pointer-events: auto;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-banner.active {
+      display: flex;
+    }
+
+    .quiz-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .quiz-prompt {
+      font-family: var(--font-display);
+      font-size: clamp(1.05rem, 2.2vw, 1.38rem);
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink-primary);
+      margin: 0;
+    }
+
+    .quiz-options-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .quiz-lane-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 8px;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+    }
+
+    .quiz-lane-btn.selected {
+      background: #E8F0FE;
+      border-color: var(--accent-cobalt);
+      box-shadow: inset 0 0 0 1px var(--accent-cobalt);
+    }
+
+    .quiz-lane-btn.eliminated {
+      opacity: 0.45;
+      text-decoration: line-through;
+      background: #EAE5D9;
+      border-style: dashed;
+    }
+
+    .lane-key {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent-cobalt);
+      flex-shrink: 0;
+    }
+
+    /* Toasts (Feedback & Power-up Physics Tip kept in upper sky zone) */
+    .hud-toasts {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      pointer-events: none;
+    }
+
+    .hud-toast {
+      width: min(640px, 100%);
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      box-shadow: var(--shadow-card);
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.88rem;
+      line-height: 1.35;
+    }
+
+    .hud-toast.visible {
+      display: flex;
+    }
+
+    .hud-toast.tone-correct {
+      border-color: var(--accent-teal);
+    }
+
+    .hud-toast.tone-wrong {
+      border-color: var(--accent-vermilion);
+    }
+
+    .hud-toast.tone-tip {
+      border-color: var(--accent-plum);
+    }
+
+    .toast-title {
+      font-weight: 700;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Touch controls hint */
+    .hud-touch-bar {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      align-self: center;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .hud-touch-bar {
+        display: flex;
+      }
+    }
+
+    /* Debug panel */
+    #debug-panel {
+      position: fixed;
+      bottom: calc(14px + var(--safe-bottom));
+      left: calc(14px + var(--safe-left));
+      z-index: 80;
+      background: rgba(26, 34, 48, 0.94);
+      color: #FBF8F1;
+      border: 1px solid #4B5565;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.45;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 280px;
+    }
+
+    #debug-panel.active {
+      display: flex;
+    }
+
+    .debug-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .debug-btns button {
+      background: #FBF8F1;
+      color: #1A2230;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+
+    /* Screen Overlay System */
+    .screen-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      overflow-y: auto;
+      padding:
+        calc(20px + var(--safe-top))
+        calc(16px + var(--safe-right))
+        calc(24px + var(--safe-bottom))
+        calc(16px + var(--safe-left));
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      background: rgba(251, 248, 241, 0.86);
+    }
+
+    .screen-layer.active {
+      display: flex;
+    }
+
+    body[data-state="paused"] .screen-layer.active,
+    body[data-state="gameOver"] .screen-layer.active {
+      background: rgba(26, 34, 48, 0.56);
+    }
+
+    .panel {
+      width: min(880px, 100%);
+      margin: auto 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: clamp(18px, 3vw, 32px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .panel-narrow {
+      width: min(620px, 100%);
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 3.2vw, 2.15rem);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.15;
+      color: var(--ink-primary);
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 2.6vw, 1.65rem);
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--ink-primary);
+    }
+
+    h3 {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--ink-primary);
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    .muted {
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-cobalt);
+      border-color: var(--accent-cobalt);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-cobalt-hover);
+      border-color: var(--accent-cobalt-hover);
+    }
+
+    .btn-danger {
+      background: var(--accent-vermilion);
+      border-color: var(--accent-vermilion);
+      color: #FFFFFF;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #962216;
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 7px 12px;
+      font-size: 0.86rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 14px 0 10px;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--ink-primary);
+    }
+
+    .field input {
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 1rem;
+    }
+
+    .field-error {
+      color: var(--accent-vermilion);
+      font-size: 0.88rem;
+      font-weight: 600;
+      min-height: 20px;
+      margin-top: 4px;
+    }
+
+    .privacy-note {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      margin: 8px 0 14px;
+    }
+
+    /* Saved Profiles List */
+    .profile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 18px;
+    }
+
+    .profile-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+    }
+
+    .profile-item-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .profile-item-name {
+      font-weight: 700;
+      color: var(--ink-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .profile-item-meta {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .profile-item-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Mode Selector */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    @media (max-width: 720px) {
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-card {
+      text-align: left;
+      padding: 14px;
+      background: var(--bg-paper);
+      border: 2px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-body);
+      color: var(--ink-primary);
+    }
+
+    .mode-card[aria-pressed="true"] {
+      background: #EDF3FC;
+      border-color: var(--accent-cobalt);
+    }
+
+    .mode-card-title {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .mode-rec {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent-teal);
+    }
+
+    /* Settings controls */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    @media (max-width: 680px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .setting-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      color: var(--ink-primary);
+    }
+
+    /* Leaderboard Table */
+    .tabs-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      min-height: 38px;
+      padding: 6px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 3px rgba(26, 34, 48, 0.12);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+    }
+
+    table.lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    table.lb-table th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    table.lb-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      white-space: nowrap;
+    }
+
+    table.lb-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.lb-table tr.is-current-player {
+      background: #E8F0FE;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.96rem;
+    }
+
+    /* Stats summary on Game Over */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    @media (max-width: 560px) {
+      .stats-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      background: var(--bg-paper);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .stat-box-label {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .stat-box-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .celebration-box {
+      padding: 10px 14px;
+      border: 1px solid var(--accent-teal);
+      background: #E9F6F4;
+      border-radius: var(--radius-sm);
+      color: var(--ink-primary);
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .celebration-box.visible {
+      display: flex;
+    }
+
+    /* Mistake Review */
+    .review-topic-group {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .review-card {
+      background: var(--bg-paper);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .review-answers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.88rem;
+      margin: 6px 0;
+    }
+
+    /* Tutorial cards */
+    .tutorial-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    @media (max-width: 640px) {
+      .tutorial-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tutorial-item {
+      background: var(--bg-paper);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    /* Native Modal Dialog */
+    dialog.confirm-dialog {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      padding: 22px;
+      width: min(440px, calc(100vw - 32px));
+      box-shadow: 0 12px 32px rgba(26, 34, 48, 0.25);
+    }
+
+    dialog.confirm-dialog::backdrop {
+      background: rgba(26, 34, 48, 0.55);
+    }
+
+    @media (max-width: 600px) {
+      .quiz-options-row {
+        grid-template-columns: 1fr;
+      }
+      .hud-cluster {
+        gap: 8px;
+        padding: 6px 8px;
+      }
+      .hud-kicker {
+        font-size: 0.6rem;
+      }
+      .hud-value {
+        font-size: 0.98rem;
+      }
+      .hud-progress-wrap {
+        min-width: 56px;
+      }
+      .life-pip {
+        width: 16px;
+        height: 16px;
+      }
+      .icon-btn {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-state="profile">
+  <div id="app-shell">
+    <canvas id="game-canvas" data-testid="game-canvas" aria-label="Pista de corrida de Física em Corrida"></canvas>
+
+    <!-- Live HUD -->
+    <div id="hud">
+      <div>
+        <div class="hud-top">
+          <div class="hud-cluster">
+            <div class="hud-metric">
+              <span class="hud-kicker">Pontos</span>
+              <span id="hud-score" class="hud-value">0</span>
+            </div>
+            <div class="hud-metric">
+              <span class="hud-kicker">Combo</span>
+              <span id="hud-combo" class="hud-value">×1</span>
+            </div>
+            <div class="hud-metric">
+              <span class="hud-kicker">Vidas</span>
+              <div id="hud-lives" class="hud-lives" aria-label="Vidas restantes"></div>
+            </div>
+            <div class="hud-progress-wrap">
+              <span class="hud-kicker">Próxima pergunta</span>
+              <div class="hud-bar-track" aria-hidden="true">
+                <div id="hud-gate-bar" class="hud-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="hud-btn-mute" class="icon-btn" type="button" aria-label="Alternar som" title="Som (M)"></button>
+            <button id="hud-btn-pause" class="icon-btn" type="button" aria-label="Pausa" title="Pausa (P / Esc)"></button>
+          </div>
+        </div>
+
+        <div class="hud-subbar">
+          <div class="hud-env-note">
+            <span id="hud-env-name">Laboratório</span>
+            <span aria-hidden="true">·</span>
+            <span id="hud-distance" class="tabular">0 m</span>
+          </div>
+          <div id="hud-powerup" class="hud-powerup">
+            <span id="hud-powerup-icon" aria-hidden="true"></span>
+            <span id="hud-powerup-label"></span>
+            <span id="hud-powerup-timer" class="tabular"></span>
+          </div>
+        </div>
+
+        <div id="quiz-banner" class="quiz-banner" role="region" aria-label="Pergunta de física">
+          <div class="quiz-meta">
+            <span id="quiz-topic">Tópico</span>
+            <span id="quiz-countdown" class="tabular">Porta a chegar...</span>
+          </div>
+          <p id="quiz-prompt" class="quiz-prompt" aria-live="polite"></p>
+          <div id="quiz-options-row" class="quiz-options-row">
+            <button type="button" class="quiz-lane-btn" data-lane="0"><span class="lane-key">Esq</span><span class="opt-text"></span></button>
+            <button type="button" class="quiz-lane-btn" data-lane="1"><span class="lane-key">Centro</span><span class="opt-text"></span></button>
+            <button type="button" class="quiz-lane-btn" data-lane="2"><span class="lane-key">Dir</span><span class="opt-text"></span></button>
+          </div>
+        </div>
+
+        <div class="hud-toasts">
+          <div id="toast-feedback" class="hud-toast" role="status">
+            <span id="toast-feedback-icon" aria-hidden="true"></span>
+            <div>
+              <strong id="toast-feedback-title" class="toast-title"></strong>
+              <span id="toast-feedback-body"></span>
+            </div>
+          </div>
+          <div id="toast-tip" class="hud-toast tone-tip" role="status">
+            <span id="toast-tip-icon" aria-hidden="true"></span>
+            <div>
+              <strong id="toast-tip-title" class="toast-title"></strong>
+              <span id="toast-tip-body"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-touch-bar">
+        <span>Desliza para mudar de via, saltar ou deslizar</span>
+      </div>
+    </div>
+
+    <!-- Debug Overlay (?debug=1) -->
+    <aside id="debug-panel" aria-label="Painel de depuração">
+      <div id="debug-info"></div>
+      <div class="debug-btns">
+        <button id="dbg-force-gate" type="button">Forçar Porta Quiz</button>
+        <button id="dbg-force-gameover" type="button">Forçar Fim</button>
+      </div>
+    </aside>
+
+    <!-- Screen: Profile ("Quem vai jogar?") -->
+    <main id="screen-profile" class="screen-layer active" aria-labelledby="profile-heading">
+      <section class="panel panel-narrow">
+        <div class="brand-lockup">
+          <div id="brand-logo-slot" aria-hidden="true"></div>
+          <div>
+            <h1 class="brand-title">Física em Corrida</h1>
+            <p class="brand-sub">Caderno de laboratório em movimento</p>
+          </div>
+        </div>
+
+        <h2 id="profile-heading">Quem vai jogar?</h2>
+
+        <div id="saved-profiles-section" hidden>
+          <p class="muted">Escolhe um perfil guardado neste dispositivo:</p>
+          <div id="profile-list" class="profile-list"></div>
+        </div>
+
+        <form id="profile-form" novalidate>
+          <h3>Novo jogador</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="input-player-name">Nome</label>
+              <input id="input-player-name" name="name" type="text" maxlength="20" autocomplete="off" placeholder="Ex.: Sofia Almeida" required />
+            </div>
+            <div class="field">
+              <label for="input-birth-date">Data de nascimento</label>
+              <input id="input-birth-date" name="birthDate" type="date" required />
+            </div>
+          </div>
+          <div id="profile-form-error" class="field-error" role="alert"></div>
+          <p class="privacy-note">A data de nascimento serve apenas para calcular a idade e fica guardada só neste navegador. A tabela mostra o nome e a idade, nunca a data de nascimento.</p>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Continuar</button>
+            <button id="btn-profile-leaderboard" type="button" class="btn">Melhores Jogadores</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- Screen: Main Menu -->
+    <section id="screen-menu" class="screen-layer" aria-labelledby="menu-heading">
+      <div class="panel panel-narrow">
+        <div class="brand-lockup">
+          <div id="menu-logo-slot" aria-hidden="true"></div>
+          <div>
+            <h2 id="menu-heading">Pronto para correr?</h2>
+            <div id="menu-player-summary" class="meta-line"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-menu-play" data-start="true" type="button" class="btn btn-primary">Jogar</button>
+          <button id="btn-menu-mode" type="button" class="btn">Escolher modo</button>
+          <button id="btn-menu-tutorial" type="button" class="btn">Como jogar</button>
+          <button id="btn-menu-leaderboard" type="button" class="btn">Melhores Jogadores</button>
+          <button id="btn-menu-switch-profile" type="button" class="btn">Mudar jogador</button>
+        </div>
+
+        <div class="settings-grid" aria-label="Definições">
+          <button id="set-sound-menu" type="button" class="setting-toggle" aria-pressed="true">
+            <span>Som</span><span class="tabular" data-val>Ativado</span>
+          </button>
+          <button id="set-motion-menu" type="button" class="setting-toggle" aria-pressed="false">
+            <span>Movimento reduzido</span><span class="tabular" data-val>Desativado</span>
+          </button>
+          <button id="set-text-menu" type="button" class="setting-toggle" aria-pressed="false">
+            <span>Texto grande</span><span class="tabular" data-val>Normal</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Mode Selection -->
+    <section id="screen-mode" class="screen-layer" aria-labelledby="mode-heading">
+      <div class="panel">
+        <h2 id="mode-heading">Escolhe o nível de física</h2>
+        <p id="mode-recommendation-note" class="muted"></p>
+        <div class="mode-grid" role="group" aria-label="Modos de jogo">
+          <button type="button" class="mode-card" data-mode="explorador" aria-pressed="false">
+            <span class="mode-card-title">Explorador</span>
+            <span class="muted">5–10 anos · Gravidade, forças, luz, som, calor e flutuação.</span>
+            <span class="mode-rec" data-rec="explorador"></span>
+          </button>
+          <button type="button" class="mode-card" data-mode="aventureiro" aria-pressed="false">
+            <span class="mode-card-title">Aventureiro</span>
+            <span class="muted">11–15 anos · Velocidade, aceleração, força, energia, densidade e circuitos.</span>
+            <span class="mode-rec" data-rec="aventureiro"></span>
+          </button>
+          <button type="button" class="mode-card" data-mode="mestre" aria-pressed="false">
+            <span class="mode-card-title">Mestre</span>
+            <span class="muted">16+ anos · Leis de Newton, cinemática, trabalho, ondas, lei de Ohm e calor.</span>
+            <span class="mode-rec" data-rec="mestre"></span>
+          </button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-mode-start" data-start="true" type="button" class="btn btn-primary">Começar corrida</button>
+          <button id="btn-mode-back" type="button" class="btn">Voltar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Tutorial -->
+    <section id="screen-tutorial" class="screen-layer" aria-labelledby="tutorial-heading">
+      <div class="panel">
+        <h2 id="tutorial-heading">Como jogar</h2>
+        <div class="tutorial-list">
+          <div class="tutorial-item">
+            <h3>1. Desviar e saltar</h3>
+            <p class="muted">Usa as setas ou WASD (ou desliza no ecrã) para mudar de via, saltar barreiras baixas e deslizar sob vigas altas.</p>
+          </div>
+          <div class="tutorial-item">
+            <h3>2. Portas de Física</h3>
+            <p class="muted">A cada 15–20 segundos surge uma pergunta com tempo de leitura prévio. Corre pela via da resposta certa.</p>
+          </div>
+          <div class="tutorial-item">
+            <h3>3. Aprender com os erros</h3>
+            <p class="muted">Se falhares, perdes uma vida e recebes uma breve explicação sem parar a corrida. No fim podes rever todos os erros.</p>
+          </div>
+          <div class="tutorial-item">
+            <h3>4. Melhorias de laboratório</h3>
+            <p class="muted">Apanha Íman, Câmara Lenta, Escudo, Salto Lunar (gravidade reduzida) e Pista (elimina uma opção errada).</p>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-tutorial-play" data-start="true" type="button" class="btn btn-primary">Começar agora</button>
+          <button id="btn-tutorial-back" type="button" class="btn">Voltar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Paused -->
+    <section id="screen-paused" class="screen-layer" aria-labelledby="paused-heading">
+      <div class="panel panel-narrow">
+        <h2 id="paused-heading">Corrida em pausa</h2>
+        <p class="muted">Podes ajustar as definições ou retomar a partida.</p>
+        <div class="settings-grid">
+          <button id="set-sound-pause" type="button" class="setting-toggle" aria-pressed="true">
+            <span>Som</span><span class="tabular" data-val>Ativado</span>
+          </button>
+          <button id="set-motion-pause" type="button" class="setting-toggle" aria-pressed="false">
+            <span>Movimento reduzido</span><span class="tabular" data-val>Desativado</span>
+          </button>
+          <button id="set-text-pause" type="button" class="setting-toggle" aria-pressed="false">
+            <span>Texto grande</span><span class="tabular" data-val>Normal</span>
+          </button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-pause-resume" type="button" class="btn btn-primary">Retomar</button>
+          <button id="btn-pause-restart" type="button" class="btn">Reiniciar</button>
+          <button id="btn-pause-menu" type="button" class="btn">Menu principal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Game Over -->
+    <section id="screen-gameover" class="screen-layer" aria-labelledby="gameover-heading">
+      <div class="panel">
+        <h2 id="gameover-heading">Fim da corrida</h2>
+        <div id="gameover-player-meta" class="meta-line"></div>
+        <div id="gameover-celebration" class="celebration-box" role="status">
+          <span id="gameover-celebration-icon" aria-hidden="true"></span>
+          <span id="gameover-celebration-text"></span>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-box">
+            <div class="stat-box-label">Pontuação final</div>
+            <div id="go-score" class="stat-box-val">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Precisão nas perguntas</div>
+            <div id="go-accuracy" class="stat-box-val">0%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">Distância percorrida</div>
+            <div id="go-distance" class="stat-box-val">0 m</div>
+          </div>
+        </div>
+
+        <div id="go-topics-review">
+          <h3>Tópicos a rever</h3>
+          <p id="go-topics-text" class="muted"></p>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-go-again" data-start="true" type="button" class="btn btn-primary">Jogar novamente</button>
+          <button id="btn-go-review" type="button" class="btn">Rever erros</button>
+          <button id="btn-go-leaderboard" type="button" class="btn">Melhores Jogadores</button>
+          <button id="btn-go-profile" type="button" class="btn">Mudar jogador</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Mistake Review -->
+    <section id="screen-review" class="screen-layer" aria-labelledby="review-heading">
+      <div class="panel">
+        <h2 id="review-heading">Revisão de erros por tópico</h2>
+        <p id="review-summary" class="muted"></p>
+        <div id="review-groups"></div>
+        <div class="btn-row">
+          <button id="btn-review-again" data-start="true" type="button" class="btn btn-primary">Jogar novamente</button>
+          <button id="btn-review-back" type="button" class="btn">Voltar aos resultados</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Leaderboard -->
+    <section id="screen-leaderboard" class="screen-layer" aria-labelledby="lb-heading">
+      <div class="panel">
+        <h2 id="lb-heading">Melhores Jogadores</h2>
+        <div class="tabs-bar" role="tablist" aria-label="Filtrar tabela por modo">
+          <button type="button" class="tab-btn" role="tab" data-lb-tab="todos" aria-selected="true">Todos</button>
+          <button type="button" class="tab-btn" role="tab" data-lb-tab="explorador" aria-selected="false">Explorador</button>
+          <button type="button" class="tab-btn" role="tab" data-lb-tab="aventureiro" aria-selected="false">Aventureiro</button>
+          <button type="button" class="tab-btn" role="tab" data-lb-tab="mestre" aria-selected="false">Mestre</button>
+        </div>
+
+        <div id="lb-table-container" class="table-wrap"></div>
+
+        <div class="btn-row">
+          <button id="btn-lb-export" type="button" class="btn">Exportar CSV</button>
+          <button id="btn-lb-clear" type="button" class="btn btn-danger">Limpar tabela</button>
+          <button id="btn-lb-back" type="button" class="btn btn-primary">Voltar</button>
+        </div>
+        <p class="privacy-note">Ranking deste dispositivo.</p>
+      </div>
+    </section>
+
+    <div id="storage-warning" class="storage-banner" role="status" hidden>
+      O armazenamento local está indisponível neste navegador. O progresso e os recordes só permanecem durante esta sessão.
+    </div>
+
+    <!-- Confirmation Dialogs -->
+    <dialog id="dialog-delete-profile" class="confirm-dialog" aria-labelledby="dlg-del-title">
+      <h3 id="dlg-del-title">Eliminar perfil</h3>
+      <p id="dlg-del-body" class="muted"></p>
+      <div class="btn-row">
+        <button id="dlg-del-confirm" type="button" class="btn btn-danger">Eliminar</button>
+        <button id="dlg-del-cancel" type="button" class="btn">Cancelar</button>
+      </div>
+    </dialog>
+
+    <dialog id="dialog-clear-lb" class="confirm-dialog" aria-labelledby="dlg-clear-title">
+      <h3 id="dlg-clear-title">Limpar tabela de recordes</h3>
+      <p class="muted">Esta ação apaga todos os recordes guardados neste dispositivo. Escreve <strong>APAGAR</strong> para confirmar.</p>
+      <div class="field">
+        <label for="input-clear-confirm">Palavra de confirmação</label>
+        <input id="input-clear-confirm" type="text" autocomplete="off" placeholder="APAGAR" />
+      </div>
+      <div id="dlg-clear-error" class="field-error" role="alert"></div>
+      <div class="btn-row">
+        <button id="dlg-clear-confirm" type="button" class="btn btn-danger">Confirmar limpeza</button>
+        <button id="dlg-clear-cancel" type="button" class="btn">Cancelar</button>
+      </div>
+    </dialog>
+  </div>
+
+  <script>
+    'use strict';
+    // =========================================================================
+    // 1. CONFIG
+    // =========================================================================
+    const CONFIG = {
+      LANE_COUNT: 3,
+      LANE_WIDTH: 2.8,
+      PLAYER_GRAVITY: 32,
+      JUMP_VELOCITY: 13.4,
+      MOON_GRAVITY_FACTOR: 0.5,
+      SLIDE_DURATION: 0.72,
+      INVULN_DURATION: 1.8,
+      MAX_LIVES: 3,
+      MAX_DT: 0.05,
+      QUIZ_INTERVAL_MIN: 15,
+      QUIZ_INTERVAL_MAX: 20,
+      QUIZ_LEAD_SECONDS: 3.5,
+      GATE_CLEARANCE_BEFORE: 24,
+      GATE_CLEARANCE_AFTER: 18,
+      PARTICLE_POOL_SIZE: 120,
+      ENV_DISTANCE_STEP: 400,
+      MODES: {
+        explorador: {
+          id: 'explorador',
+          label: 'Explorador',
+          baseSpeed: 15,
+          maxSpeed: 24,
+          speedAccel: 0.14,
+          boostDelta: 2.2,
+          spawnInterval: 1.25
+        },
+        aventureiro: {
+          id: 'aventureiro',
+          label: 'Aventureiro',
+          baseSpeed: 17.5,
+          maxSpeed: 28,
+          speedAccel: 0.18,
+          boostDelta: 2.5,
+          spawnInterval: 1.05
+        },
+        mestre: {
+          id: 'mestre',
+          label: 'Mestre',
+          baseSpeed: 20,
+          maxSpeed: 32,
+          speedAccel: 0.22,
+          boostDelta: 2.8,
+          spawnInterval: 0.92
+        }
+      },
+      ENVIRONMENTS: [
+        { id: 'lab', name: 'Laboratório', skyTop: '#F7F3E8', skyBottom: '#EAE2CE', track: '#DED6C3', stripe: '#9E947E', accent: '#1B4D9E' },
+        { id: 'city', name: 'Cidade', skyTop: '#EEF4FA', skyBottom: '#D6E4F0', track: '#CFD5DC', stripe: '#64748B', accent: '#0B6E64' },
+        { id: 'space', name: 'Espaço', skyTop: '#162033', skyBottom: '#263652', track: '#334155', stripe: '#94A3B8', accent: '#E09F1F' },
+        { id: 'ocean', name: 'Oceano', skyTop: '#E4F4F6', skyBottom: '#BFE4EA', track: '#C5DDE0', stripe: '#0B6E64', accent: '#0B6E64' }
+      ],
+      POWERUPS: {
+        magnet: { id: 'magnet', label: 'Íman', duration: 7.5, tip: 'Íman: um campo magnético atrai moedas metálicas nas vias vizinhas.' },
+        slowmo: { id: 'slowmo', label: 'Câmara Lenta', duration: 6.0, tip: 'Câmara Lenta: reduz a velocidade relativa para observares melhor cada trajetória.' },
+        shield: { id: 'shield', label: 'Escudo', duration: 10.0, tip: 'Escudo: uma barreira de força absorve o próximo impacto e protege a energia.' },
+        moon: { id: 'moon', label: 'Salto Lunar', duration: 8.5, tip: 'Salto Lunar: com metade da aceleração gravítica (g/2), atinges o dobro da altura.' },
+        hint: { id: 'hint', label: 'Pista', duration: 0, tip: 'Pista: elimina uma resposta incorreta por dedução física na próxima porta.' }
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE
+    // =========================================================================
+    const ALLOWED_TRANSITIONS = {
+      profile: ['menu', 'leaderboard'],
+      menu: ['profile', 'mode', 'tutorial', 'playing', 'leaderboard'],
+      mode: ['menu', 'tutorial', 'playing'],
+      tutorial: ['menu', 'mode', 'playing'],
+      playing: ['paused', 'gameOver'],
+      paused: ['playing', 'menu', 'mode'],
+      gameOver: ['playing', 'review', 'leaderboard', 'profile', 'menu', 'mode'],
+      review: ['gameOver', 'playing', 'leaderboard', 'menu'],
+      leaderboard: ['menu', 'gameOver', 'profile']
+    };
+
+    const STATE = {
+      current: 'profile',
+      previousBeforeLeaderboard: 'menu',
+      activeProfileId: null,
+      selectedMode: 'explorador',
+      settings: {
+        sound: true,
+        reducedMotion: false,
+        largeText: false
+      },
+      debug: {
+        enabled: false,
+        fps: 60,
+        frameCount: 0,
+        fpsTimer: 0
+      },
+      run: null,
+      lastRunSnapshot: null
+    };
+
+    function createEmptyRunState(modeId) {
+      const modeCfg = CONFIG.MODES[modeId] || CONFIG.MODES.explorador;
+      return {
+        mode: modeId,
+        speed: modeCfg.baseSpeed,
+        baseSpeed: modeCfg.baseSpeed,
+        maxSpeed: modeCfg.maxSpeed,
+        speedAccel: modeCfg.speedAccel,
+        boostTimer: 0,
+        distance: 0,
+        score: 0,
+        lives: CONFIG.MAX_LIVES,
+        combo: 1,
+        bestCombo: 1,
+        questionsAnswered: 0,
+        questionsCorrect: 0,
+        mistakes: [],
+        invulnTimer: 0,
+        hitstopTimer: 0,
+        shakeTrauma: 0,
+        nextQuizTimer: CONFIG.QUIZ_INTERVAL_MIN + Math.random() * (CONFIG.QUIZ_INTERVAL_MAX - CONFIG.QUIZ_INTERVAL_MIN),
+        quizElapsed: 0,
+        obstacleTimer: 0.9,
+        coinTimer: 0.65,
+        powerupTimer: 9.5,
+        envIndex: 0,
+        player: {
+          lane: 1,
+          targetLane: 1,
+          x: 0,
+          y: 0,
+          vy: 0,
+          gravity: CONFIG.PLAYER_GRAVITY,
+          grounded: true,
+          slideTimer: 0,
+          squashX: 1,
+          squashY: 1,
+          stridePhase: 0
+        },
+        activePowerup: null, // { id, remaining }
+        hasHintCharge: false,
+        activeGate: null,
+        obstacles: [],
+        coins: [],
+        powerups: [],
+        toastFeedbackTimer: 0,
+        toastTipTimer: 0
+      };
+    }
+
+    function transitionTo(nextState) {
+      if (STATE.current === nextState) return true;
+      const allowed = ALLOWED_TRANSITIONS[STATE.current] || [];
+      if (!allowed.includes(nextState)) {
+        return false;
+      }
+      if (nextState === 'leaderboard') {
+        STATE.previousBeforeLeaderboard = STATE.current;
+      }
+      STATE.current = nextState;
+      document.body.dataset.state = nextState;
+      INPUT.clear();
+      UI.syncScreens();
+      return true;
+    }
+
+    function resetGame(modeId) {
+      const m = modeId || STATE.selectedMode || 'explorador';
+      STATE.selectedMode = m;
+      STATE.run = createEmptyRunState(m);
+      ENTITIES.clearParticles();
+      UI.hideToasts();
+      UI.updateQuizBanner(null);
+      UI.updateHUD(true);
+    }
+
+    // =========================================================================
+    // 3. STORAGE
+    // =========================================================================
+    const STORAGE = (() => {
+      const KEYS = {
+        profiles: 'fec_profiles_v1',
+        leaderboard: 'fec_leaderboard_v1',
+        settings: 'fec_settings_v1',
+        activeProfile: 'fec_active_profile_v1',
+        seenTips: 'fec_seen_tips_v1'
+      };
+      const memory = new Map();
+      let available = false;
+
+      try {
+        const probeKey = '__fec_probe__';
+        window.localStorage.setItem(probeKey, '1');
+        window.localStorage.removeItem(probeKey);
+        available = true;
+      } catch (_err) {
+        available = false;
+      }
+
+      function getRaw(key) {
+        if (available) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (_err) {
+            available = false;
+          }
+        }
+        return memory.has(key) ? memory.get(key) : null;
+      }
+
+      function setRaw(key, val) {
+        memory.set(key, val);
+        if (available) {
+          try {
+            window.localStorage.setItem(key, val);
+            return true;
+          } catch (_err) {
+            available = false;
+            UI.showStorageWarning();
+          }
+        }
+        return false;
+      }
+
+      function getJSON(key, fallback) {
+        const raw = getRaw(key);
+        if (!raw) return fallback;
+        try {
+          return JSON.parse(raw);
+        } catch (_err) {
+          return fallback;
+        }
+      }
+
+      function setJSON(key, data) {
+        try {
+          return setRaw(key, JSON.stringify(data));
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      return {
+        KEYS,
+        isAvailable: () => available,
+        getJSON,
+        setJSON
+      };
+    })();
+
+    // =========================================================================
+    // 4. PROFILES
+    // =========================================================================
+    const PROFILES = (() => {
+      const NAME_REGEX = /^(?=.*\p{L})[\p{L}\s'-]{2,20}$/u;
+
+      function normalizeName(raw) {
+        return String(raw || '').trim().replace(/\s+/g, ' ');
+      }
+
+      function isValidCalendarDate(dateStr) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return null;
+        const parts = dateStr.split('-').map(Number);
+        const y = parts[0], m = parts[1], d = parts[2];
+        if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+          return null;
+        }
+        return { year: y, month: m, day: d };
+      }
+
+      function computeAge(dateStr, refDate) {
+        const parsed = isValidCalendarDate(dateStr);
+        if (!parsed) return null;
+        const now = refDate || new Date();
+        const curY = now.getFullYear();
+        const curM = now.getMonth() + 1;
+        const curD = now.getDate();
+
+        if (
+          parsed.year > curY ||
+          (parsed.year === curY && parsed.month > curM) ||
+          (parsed.year === curY && parsed.month === curM && parsed.day > curD)
+        ) {
+          return -1; // future date
+        }
+
+        let age = curY - parsed.year;
+        let birthdayPassed = false;
+        if (parsed.month === 2 && parsed.day === 29) {
+          // On non-leap years, birthday is reached once March begins (month > 2); on leap years on Feb 29.
+          const isCurLeap = (curY % 4 === 0 && curY % 100 !== 0) || (curY % 400 === 0);
+          if (isCurLeap) {
+            birthdayPassed = curM > 2 || (curM === 2 && curD >= 29);
+          } else {
+            birthdayPassed = curM > 2;
+          }
+        } else {
+          birthdayPassed = curM > parsed.month || (curM === parsed.month && curD >= parsed.day);
+        }
+
+        if (!birthdayPassed) {
+          age -= 1;
+        }
+        return age;
+      }
+
+      function recommendedMode(age) {
+        if (age <= 10) return 'explorador';
+        if (age <= 15) return 'aventureiro';
+        return 'mestre';
+      }
+
+      function validate(nameRaw, birthDateStr, refDate) {
+        const name = normalizeName(nameRaw);
+        if (!name) {
+          return { ok: false, error: 'Escreve o teu nome para continuar.' };
+        }
+        if (name.length < 2 || name.length > 20) {
+          return { ok: false, error: 'O nome deve ter entre 2 e 20 caracteres.' };
+        }
+        if (!NAME_REGEX.test(name)) {
+          return { ok: false, error: 'O nome só pode conter letras, espaços, hífenes e apóstrofos.' };
+        }
+        if (!birthDateStr) {
+          return { ok: false, error: 'Indica a tua data de nascimento.' };
+        }
+        const parsed = isValidCalendarDate(birthDateStr);
+        if (!parsed) {
+          return { ok: false, error: 'Essa data não existe no calendário. Verifica o dia e o mês.' };
+        }
+        const age = computeAge(birthDateStr, refDate);
+        if (age === null || age < 0) {
+          return { ok: false, error: 'A data de nascimento não pode estar no futuro.' };
+        }
+        if (age < 5 || age > 99) {
+          return { ok: false, error: 'A idade permitida para jogar é entre 5 e 99 anos.' };
+        }
+        return { ok: true, name, birthDate: birthDateStr, age };
+      }
+
+      function list() {
+        const arr = STORAGE.getJSON(STORAGE.KEYS.profiles, []);
+        return Array.isArray(arr) ? arr : [];
+      }
+
+      function saveList(arr) {
+        STORAGE.setJSON(STORAGE.KEYS.profiles, arr);
+      }
+
+      function createOrSelect(nameRaw, birthDateStr, refDate) {
+        const res = validate(nameRaw, birthDateStr, refDate);
+        if (!res.ok) return res;
+        const profiles = list();
+        const normKey = res.name.toLocaleLowerCase('pt-PT');
+        let existing = profiles.find(
+          (p) => p.name.toLocaleLowerCase('pt-PT') === normKey && p.birthDate === res.birthDate
+        );
+        if (!existing) {
+          existing = {
+            id: 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+            name: res.name,
+            birthDate: res.birthDate,
+            createdAt: Date.now()
+          };
+          profiles.push(existing);
+          saveList(profiles);
+        }
+        STORAGE.setJSON(STORAGE.KEYS.activeProfile, existing.id);
+        STATE.activeProfileId = existing.id;
+        return { ok: true, profile: existing, age: res.age };
+      }
+
+      function getActive() {
+        const id = STATE.activeProfileId || STORAGE.getJSON(STORAGE.KEYS.activeProfile, null);
+        if (!id) return null;
+        return list().find((p) => p.id === id) || null;
+      }
+
+      function selectById(id) {
+        const p = list().find((item) => item.id === id);
+        if (!p) return null;
+        STATE.activeProfileId = p.id;
+        STORAGE.setJSON(STORAGE.KEYS.activeProfile, p.id);
+        return p;
+      }
+
+      function remove(id) {
+        const next = list().filter((p) => p.id !== id);
+        saveList(next);
+        if (STATE.activeProfileId === id) {
+          STATE.activeProfileId = null;
+          STORAGE.setJSON(STORAGE.KEYS.activeProfile, null);
+        }
+      }
+
+      return {
+        normalizeName,
+        isValidCalendarDate,
+        computeAge,
+        recommendedMode,
+        validate,
+        list,
+        createOrSelect,
+        getActive,
+        selectById,
+        remove
+      };
+    })();
+
+    // =========================================================================
+    // 5. LEADERBOARD
+    // =========================================================================
+    const LEADERBOARD = (() => {
+      function listAll() {
+        const arr = STORAGE.getJSON(STORAGE.KEYS.leaderboard, []);
+        return Array.isArray(arr) ? arr : [];
+      }
+
+      function compareEntries(a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+        return a.timestamp - b.timestamp; // older record wins ties
+      }
+
+      function getTop(modeFilter) {
+        const all = listAll();
+        const filtered = modeFilter && modeFilter !== 'todos'
+          ? all.filter((e) => e.mode === modeFilter)
+          : all;
+        return filtered.slice().sort(compareEntries).slice(0, 10);
+      }
+
+      function recordRun(profile, age, runSnapshot) {
+        const all = listAll();
+        const previousForPlayerMode = all.filter(
+          (e) => e.profileId === profile.id && e.mode === runSnapshot.mode
+        );
+        const prevBest = previousForPlayerMode.length
+          ? Math.max(...previousForPlayerMode.map((e) => e.score))
+          : -1;
+
+        const entry = {
+          id: 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          profileId: profile.id,
+          name: profile.name,
+          age,
+          mode: runSnapshot.mode,
+          score: Math.round(runSnapshot.score),
+          accuracy: runSnapshot.accuracy,
+          timestamp: Date.now()
+        };
+
+        const updated = all.concat(entry);
+        // Keep top 10 per mode so storage stays bounded while preserving all top records
+        const trimmed = [];
+        ['explorador', 'aventureiro', 'mestre'].forEach((m) => {
+          const modeRows = updated.filter((e) => e.mode === m).sort(compareEntries).slice(0, 10);
+          trimmed.push(...modeRows);
+        });
+        STORAGE.setJSON(STORAGE.KEYS.leaderboard, trimmed);
+
+        const inTop10 = trimmed.some((e) => e.id === entry.id);
+        const isPersonalBest = entry.score > prevBest && entry.score > 0;
+        return { entry, inTop10, isPersonalBest };
+      }
+
+      function clearAll() {
+        STORAGE.setJSON(STORAGE.KEYS.leaderboard, []);
+      }
+
+      function escapeCSV(val) {
+        const s = String(val);
+        if (/[",\n\r]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function buildCSV(modeFilter) {
+        const rows = getTop(modeFilter);
+        const header = ['Posição', 'Jogador', 'Idade', 'Modo', 'Pontuação', 'Precisão (%)', 'Data'];
+        const lines = [header.map(escapeCSV).join(',')];
+        rows.forEach((row, idx) => {
+          const modeLabel = (CONFIG.MODES[row.mode] && CONFIG.MODES[row.mode].label) || row.mode;
+          const dateStr = new Date(row.timestamp).toLocaleDateString('pt-PT');
+          lines.push([
+            idx + 1,
+            row.name,
+            row.age,
+            modeLabel,
+            row.score,
+            row.accuracy,
+            dateStr
+          ].map(escapeCSV).join(','));
+        });
+        return '\uFEFF' + lines.join('\r\n');
+      }
+
+      return {
+        listAll,
+        getTop,
+        recordRun,
+        clearAll,
+        buildCSV,
+        compareEntries
+      };
+    })();
+
+    // =========================================================================
+    // 6. INPUT
+    // =========================================================================
+    const INPUT = (() => {
+      const held = new Set();
+      const actionQueue = [];
+      let initialized = false;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartTime = 0;
+      let swipeConsumed = false;
+
+      function mapKey(code) {
+        if (code === 'ArrowLeft' || code === 'KeyA') return 'left';
+        if (code === 'ArrowRight' || code === 'KeyD') return 'right';
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') return 'jump';
+        if (code === 'ArrowDown' || code === 'KeyS') return 'slide';
+        if (code === 'Escape' || code === 'KeyP') return 'pause';
+        if (code === 'KeyM') return 'mute';
+        return null;
+      }
+
+      function triggerAction(action) {
+        if (!action) return;
+        if (actionQueue.length < 6) {
+          actionQueue.push(action);
+        }
+      }
+
+      function init(canvasEl) {
+        if (initialized) return;
+        initialized = true;
+
+        window.addEventListener('keydown', (e) => {
+          AUDIO.unlock();
+          const tag = document.activeElement && document.activeElement.tagName;
+          const isInputFocused = tag === 'INPUT' || tag === 'TEXTAREA';
+
+          if (STATE.current === 'playing' || STATE.current === 'paused') {
+            const action = mapKey(e.code);
+            if (action) {
+              if (e.code === 'Space' || e.code.startsWith('Arrow')) {
+                e.preventDefault();
+              }
+              if (!e.repeat && !held.has(action)) {
+                held.add(action);
+                triggerAction(action);
+              }
+            }
+            return;
+          }
+
+          if (!isInputFocused && (e.code === 'Enter' || e.code === 'Space')) {
+            const activeScreen = document.querySelector('.screen-layer.active');
+            const startBtn = activeScreen && activeScreen.querySelector('[data-start="true"]');
+            if (startBtn && document.activeElement.tagName !== 'BUTTON') {
+              e.preventDefault();
+              startBtn.click();
+            }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          const action = mapKey(e.code);
+          if (action) held.delete(action);
+        });
+
+        window.addEventListener('blur', () => {
+          clear();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          clear();
+          if (document.hidden && STATE.current === 'playing') {
+            transitionTo('paused');
+          }
+        });
+
+        if (canvasEl) {
+          canvasEl.addEventListener('touchstart', (e) => {
+            AUDIO.unlock();
+            if (STATE.current === 'playing') {
+              e.preventDefault();
+            }
+            if (e.touches.length > 0) {
+              touchStartX = e.touches[0].clientX;
+              touchStartY = e.touches[0].clientY;
+              touchStartTime = performance.now();
+              swipeConsumed = false;
+            }
+          }, { passive: false });
+
+          canvasEl.addEventListener('touchmove', (e) => {
+            if (STATE.current !== 'playing' || swipeConsumed || e.touches.length === 0) return;
+            e.preventDefault();
+            const dx = e.touches[0].clientX - touchStartX;
+            const dy = e.touches[0].clientY - touchStartY;
+            const threshold = 26;
+            if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+              swipeConsumed = true;
+              if (Math.abs(dx) > Math.abs(dy)) {
+                triggerAction(dx < 0 ? 'left' : 'right');
+              } else {
+                triggerAction(dy < 0 ? 'jump' : 'slide');
+              }
+            }
+          }, { passive: false });
+
+          canvasEl.addEventListener('touchend', (e) => {
+            if (STATE.current !== 'playing') return;
+            e.preventDefault();
+            if (!swipeConsumed && performance.now() - touchStartTime < 280) {
+              const rect = canvasEl.getBoundingClientRect();
+              const relX = (touchStartX - rect.left) / Math.max(1, rect.width);
+              if (relX < 0.34) {
+                triggerAction('left');
+              } else if (relX > 0.66) {
+                triggerAction('right');
+              } else {
+                triggerAction('jump');
+              }
+            }
+          }, { passive: false });
+        }
+      }
+
+      function consume(action) {
+        const idx = actionQueue.indexOf(action);
+        if (idx !== -1) {
+          actionQueue.splice(idx, 1);
+          return true;
+        }
+        return false;
+      }
+
+      function clear() {
+        held.clear();
+        actionQueue.length = 0;
+      }
+
+      return { init, consume, clear, triggerAction };
+    })();
+
+    // =========================================================================
+    // 7. AUDIO
+    // =========================================================================
+    const AUDIO = (() => {
+      let ctx = null;
+
+      function unlock() {
+        if (!STATE.settings.sound) return;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          try {
+            ctx = new AudioCtx();
+          } catch (_err) {
+            return;
+          }
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      function tone(freq, duration, type, gainVal, slideFreq) {
+        if (!STATE.settings.sound || !ctx || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideFreq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal || 0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function play(kind) {
+        if (!STATE.settings.sound) return;
+        unlock();
+        if (!ctx || ctx.state !== 'running') return;
+        if (kind === 'jump') {
+          tone(280, 0.14, 'triangle', 0.11, 520);
+        } else if (kind === 'slide') {
+          tone(220, 0.11, 'sine', 0.09, 130);
+        } else if (kind === 'coin') {
+          tone(740, 0.08, 'sine', 0.09, 980);
+        } else if (kind === 'powerup') {
+          tone(440, 0.1, 'triangle', 0.11, 660);
+          setTimeout(() => tone(660, 0.14, 'triangle', 0.11, 880), 80);
+        } else if (kind === 'correct') {
+          tone(523.25, 0.1, 'triangle', 0.12, 523.25);
+          setTimeout(() => tone(659.25, 0.12, 'triangle', 0.12, 659.25), 85);
+          setTimeout(() => tone(783.99, 0.18, 'triangle', 0.13, 783.99), 170);
+        } else if (kind === 'wrong') {
+          tone(240, 0.16, 'sawtooth', 0.09, 165);
+          setTimeout(() => tone(175, 0.22, 'sawtooth', 0.09, 120), 130);
+        } else if (kind === 'shield') {
+          tone(360, 0.18, 'sine', 0.12, 220);
+        } else if (kind === 'gameover') {
+          tone(330, 0.16, 'triangle', 0.11, 290);
+          setTimeout(() => tone(260, 0.18, 'triangle', 0.11, 210), 160);
+          setTimeout(() => tone(196, 0.32, 'triangle', 0.11, 146), 330);
+        }
+      }
+
+      return { unlock, play };
+    })();
+
+    // =========================================================================
+    // 8. QUESTIONS
+    // =========================================================================
+    const QUESTIONS = [
+      // --- EXPLORADOR: Gravidade e Forças (12) ---
+      {
+        id: 'exp_gf_01', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Quando largas uma maçã no ar, o que a puxa para o chão?',
+        options: ['A gravidade da Terra', 'O vento de cima', 'A cor da maçã'],
+        correctIndex: 0,
+        explanation: 'A gravidade é a força que a Terra exerce sobre todos os objetos, puxando-os em direção ao centro do planeta.'
+      },
+      {
+        id: 'exp_gf_02', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'médio',
+        prompt: 'No vácuo (sem ar), largas uma pedra e uma bola de papel amachucada. Qual chega primeiro?',
+        options: ['Chegam ao mesmo tempo', 'A pedra chega antes', 'O papel flutua sempre'],
+        correctIndex: 0,
+        explanation: 'Sem resistência do ar, a gravidade acelera todos os corpos por igual, independentemente da massa.'
+      },
+      {
+        id: 'exp_gf_03', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Para fazer um carrinho parado começar a andar no chão plano, precisas de:',
+        options: ['Aplicar uma força', 'Esperar sem tocar', 'Pintar as rodas'],
+        correctIndex: 0,
+        explanation: 'Um objeto parado só inicia movimento quando uma força atua sobre ele.'
+      },
+      {
+        id: 'exp_gf_04', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Porque é que uma bola a rolar na relva acaba por parar?',
+        options: ['Atrito com a relva', 'Falta de gravidade', 'A bola fica cansada'],
+        correctIndex: 0,
+        explanation: 'O atrito é a força de contacto que se opõe ao movimento entre a bola e a relva, fazendo-a abrandar.'
+      },
+      {
+        id: 'exp_gf_05', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Se empurrares um baloiço com mais força, o que acontece?',
+        options: ['Vai mais alto', 'Fica logo parado', 'Fica mais pesado'],
+        correctIndex: 0,
+        explanation: 'Uma força maior transmite mais energia ao baloiço, permitindo-lhe subir mais alto.'
+      },
+      {
+        id: 'exp_gf_06', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'médio',
+        prompt: 'Na Lua, a gravidade é menor do que na Terra. Como saltarias lá?',
+        options: ['Mais alto que na Terra', 'Não sairias do chão', 'Mais baixo que aqui'],
+        correctIndex: 0,
+        explanation: 'Como a Lua puxa com menos força gravítica, o mesmo impulso leva-te muito mais alto.'
+      },
+      {
+        id: 'exp_gf_07', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'médio',
+        prompt: 'Duas crianças puxam uma corda com a mesma força em sentidos opostos. O que acontece?',
+        options: ['A corda não se move', 'A corda rompe logo', 'Vai para a direita'],
+        correctIndex: 0,
+        explanation: 'Forças iguais em sentidos opostos equilibram-se, resultando numa força total nula.'
+      },
+      {
+        id: 'exp_gf_08', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Para deslizar mais depressa num escorrega, que superfície ajuda mais?',
+        options: ['Superfície bem lisa', 'Superfície com areia', 'Superfície com relva'],
+        correctIndex: 0,
+        explanation: 'Superfícies lisas produzem menos atrito, deixando o corpo deslizar com mais facilidade.'
+      },
+      {
+        id: 'exp_gf_09', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Quando travas a bicicleta, o que faz as rodas abrandar?',
+        options: ['A força de atrito', 'A luz do Sol', 'O peso do guiador'],
+        correctIndex: 0,
+        explanation: 'Os calços pressionam o aro ou disco e criam atrito, transformando o movimento em calor.'
+      },
+      {
+        id: 'exp_gf_10', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Se atirares uma bola para cima, porque volta ela para baixo?',
+        options: ['A gravidade puxa-a', 'O ar empurra-a', 'Acabou a massa dela'],
+        correctIndex: 0,
+        explanation: 'Mesmo enquanto a bola sobe, a gravidade continua a puxá-la para baixo até inverter o movimento.'
+      },
+      {
+        id: 'exp_gf_11', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'base',
+        prompt: 'Qual destas ações usa uma força de tração (puxar)?',
+        options: ['Abrir uma gaveta', 'Pressionar um botão', 'Chutar uma bola'],
+        correctIndex: 0,
+        explanation: 'Abrir uma gaveta puxa o objeto na tua direção, ao contrário de empurrar ou chutar.'
+      },
+      {
+        id: 'exp_gf_12', mode: 'explorador', topic: 'Gravidade e Forças', difficulty: 'desafio',
+        prompt: 'Um livro está pousado na mesa sem cair. Que forças atuam nele?',
+        options: ['Gravidade e a mesa', 'Nenhuma força atua', 'Apenas a gravidade'],
+        correctIndex: 0,
+        explanation: 'A gravidade puxa o livro para baixo e a mesa empurra-o para cima com igual intensidade, mantendo-o em equilíbrio.'
+      },
+
+      // --- EXPLORADOR: Luz, Som e Calor (12) ---
+      {
+        id: 'exp_lsc_01', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'base',
+        prompt: 'Como se formam as sombras quando o Sol brilha atrás de ti?',
+        options: ['O corpo bloqueia a luz', 'O chão cria tinta', 'A luz dobra o corpo'],
+        correctIndex: 0,
+        explanation: 'A luz viaja em linha reta; como o teu corpo é opaco, impede a passagem da luz nessa zona.'
+      },
+      {
+        id: 'exp_lsc_02', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'médio',
+        prompt: 'Quando aproximas uma lanterna de um boneco, o que acontece à sombra na parede?',
+        options: ['Fica maior', 'Fica mais pequena', 'Desaparece logo'],
+        correctIndex: 0,
+        explanation: 'Mais perto da fonte de luz, o objeto bloqueia um cone mais largo de raios luminosos, ampliando a sombra.'
+      },
+      {
+        id: 'exp_lsc_03', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'base',
+        prompt: 'Como viaja a luz de uma lâmpada até aos nossos olhos?',
+        options: ['Em linha reta', 'Em ziguezague', 'Só em curvas'],
+        correctIndex: 0,
+        explanation: 'Num meio uniforme como o ar, a luz propaga-se sempre em linha reta.'
+      },
+      {
+        id: 'exp_lsc_04', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'base',
+        prompt: 'O que faz um tambor produzir som quando lhe bates?',
+        options: ['A pele vibra rápido', 'O ar fica frio', 'A madeira brilha'],
+        correctIndex: 0,
+        explanation: 'Todo o som nasce de vibrações que fazem o ar à volta vibrar até chegar aos nossos ouvidos.'
+      },
+      {
+        id: 'exp_lsc_05', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'desafio',
+        prompt: 'No espaço quase vazio (vácuo), conseguirias ouvir uma explosão sem rádio?',
+        options: ['Não, falta um meio', 'Sim, muito alto', 'Sim, mas só de dia'],
+        correctIndex: 0,
+        explanation: 'O som precisa de matéria (ar, água ou sólido) para se propagar; no vácuo não viaja.'
+      },
+      {
+        id: 'exp_lsc_06', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'base',
+        prompt: 'Qual destes objetos reflete melhor a tua imagem?',
+        options: ['Espelho liso', 'Folha de papel', 'Tijolo rugoso'],
+        correctIndex: 0,
+        explanation: 'Uma superfície muito lisa reflete os raios de luz de forma ordenada, formando uma imagem nítida.'
+      },
+      {
+        id: 'exp_lsc_07', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'médio',
+        prompt: 'Colocas uma colher de metal numa sopa quente. Porque aquece o cabo?',
+        options: ['O metal conduz calor', 'A sopa sobe pelo cabo', 'O ar esfria o metal'],
+        correctIndex: 0,
+        explanation: 'Os metais são bons condutores térmicos e transferem calor rapidamente da parte quente para a fria.'
+      },
+      {
+        id: 'exp_lsc_08', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'médio',
+        prompt: 'Porque usamos luvas de pano para pegar num tabuleiro quente do forno?',
+        options: ['O pano isola o calor', 'O pano gera frio', 'O pano atrai o calor'],
+        correctIndex: 0,
+        explanation: 'O pano e o ar preso nas fibras são maus condutores, atrasando a passagem de calor para as mãos.'
+      },
+      {
+        id: 'exp_lsc_09', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'base',
+        prompt: 'Deixaste gelado ao Sol e ele derreteu. O que recebeu o gelado?',
+        options: ['Calor do ambiente', 'Frio do prato', 'Mais massa do ar'],
+        correctIndex: 0,
+        explanation: 'O calor transfere-se sempre do corpo mais quente para o mais frio, fazendo o gelo fundir.'
+      },
+      {
+        id: 'exp_lsc_10', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'médio',
+        prompt: 'Ao pôr do Sol, com o Sol baixo no horizonte, como é a tua sombra?',
+        options: ['Muito comprida', 'Muito curta', 'Sempre redonda'],
+        correctIndex: 0,
+        explanation: 'Quando os raios solares chegam inclinados junto ao horizonte, projetam sombras longas no chão.'
+      },
+      {
+        id: 'exp_lsc_11', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'desafio',
+        prompt: 'Uma corda de guitarra fina e esticada vibra muito depressa. O som é:',
+        options: ['Mais agudo', 'Mais grave', 'Silencioso'],
+        correctIndex: 0,
+        explanation: 'Vibrações mais rápidas têm maior frequência, produzindo sons mais agudos.'
+      },
+      {
+        id: 'exp_lsc_12', mode: 'explorador', topic: 'Luz, Som e Calor', difficulty: 'base',
+        prompt: 'Qual é a fonte natural de luz que ilumina a Terra durante o dia?',
+        options: ['O Sol', 'A Lua', 'Os espelhos'],
+        correctIndex: 0,
+        explanation: 'O Sol emite luz própria; a Lua apenas reflete a luz solar que nela incide.'
+      },
+
+      // --- EXPLORADOR: Flutuação e Materiais (12) ---
+      {
+        id: 'exp_fm_01', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'base',
+        prompt: 'Um tronco de madeira flutua na água, mas uma pedra afunda. Porquê?',
+        options: ['Madeira menos densa', 'Pedra tem medo', 'Água prefere madeira'],
+        correctIndex: 0,
+        explanation: 'Objetos menos densos que a água flutuam; os mais densos afundam.'
+      },
+      {
+        id: 'exp_fm_02', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'médio',
+        prompt: 'Um barco de ferro enorme flutua no mar porque:',
+        options: ['Contém muito ar dentro', 'O ferro é mais leve', 'O mar é sólido'],
+        correctIndex: 0,
+        explanation: 'A forma oca cheia de ar torna a densidade média do conjunto barco + ar menor do que a da água.'
+      },
+      {
+        id: 'exp_fm_03', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'base',
+        prompt: 'Que objeto é atraído por um íman?',
+        options: ['Prego de ferro', 'Borracha escolar', 'Colher de madeira'],
+        correctIndex: 0,
+        explanation: 'Os ímanes atraem materiais ferromagnéticos como ferro, níquel e cobalto.'
+      },
+      {
+        id: 'exp_fm_04', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'médio',
+        prompt: 'Se aproximares dois polos norte de dois ímanes, o que acontece?',
+        options: ['Repelem-se', 'Atraem-se logo', 'Ficam quentes'],
+        correctIndex: 0,
+        explanation: 'Polos magnéticos iguais repelem-se, enquanto polos opostos (norte e sul) se atraem.'
+      },
+      {
+        id: 'exp_fm_05', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'base',
+        prompt: 'A água ferve a 100 °C e passa a vapor. Como se chama essa mudança?',
+        options: ['Vaporização', 'Solidificação', 'Condensação'],
+        correctIndex: 0,
+        explanation: 'A passagem do estado líquido para o estado gasoso chama-se vaporização (ebulição).'
+      },
+      {
+        id: 'exp_fm_06', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'médio',
+        prompt: 'Quando o vapor toca num espelho frio e forma gotas de água, isso é:',
+        options: ['Condensação', 'Fusão', 'Evaporação'],
+        correctIndex: 0,
+        explanation: 'Ao arrefecer no espelho, o vapor de água volta ao estado líquido por condensação.'
+      },
+      {
+        id: 'exp_fm_07', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'base',
+        prompt: 'Se misturares água e azeite num copo, onde fica o azeite?',
+        options: ['À superfície, flutua', 'No fundo do copo', 'Desaparece na água'],
+        correctIndex: 0,
+        explanation: 'O azeite não se mistura com a água e é menos denso do que ela, ficando por cima.'
+      },
+      {
+        id: 'exp_fm_08', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'médio',
+        prompt: 'Um cubo de gelo flutua num copo com água líquida porque:',
+        options: ['O gelo é menos denso', 'O gelo é mais pesado', 'A água empurra tudo'],
+        correctIndex: 0,
+        explanation: 'Ao congelar, a água expande-se ligeiramente, tornando o gelo menos denso que a água líquida.'
+      },
+      {
+        id: 'exp_fm_09', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'base',
+        prompt: 'Para proteger fios elétricos e evitar choques, que material os envolve?',
+        options: ['Plástico isolador', 'Fio de cobre', 'Folha de alumínio'],
+        correctIndex: 0,
+        explanation: 'O plástico é um isolador elétrico que impede a corrente de sair do fio metálico.'
+      },
+      {
+        id: 'exp_fm_10', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'desafio',
+        prompt: 'Uma bola de plasticina maciça afunda. Como a fazes flutuar sem mudar o material?',
+        options: ['Moldá-la em taça', 'Parti-la em bolas', 'Pintá-la de azul'],
+        correctIndex: 0,
+        explanation: 'Ao moldar em taça, aumentas o volume de água deslocado com ar lá dentro, gerando impulsão suficiente.'
+      },
+      {
+        id: 'exp_fm_11', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'base',
+        prompt: 'Qual destes objetos deixa passar quase toda a luz?',
+        options: ['Vidro transparente', 'Porta de madeira', 'Parede de pedra'],
+        correctIndex: 0,
+        explanation: 'Os materiais transparentes permitem que a luz os atravesse mantendo a nitidez.'
+      },
+      {
+        id: 'exp_fm_12', mode: 'explorador', topic: 'Flutuação e Materiais', difficulty: 'base',
+        prompt: 'Se arrefeceres água líquida abaixo de 0 °C à pressão normal, o que acontece?',
+        options: ['Congela em gelo', 'Passa a gás logo', 'Fica sempre líquida'],
+        correctIndex: 0,
+        explanation: 'A 0 °C e pressão atmosférica normal, a água solidifica passando a gelo.'
+      },
+
+      // --- AVENTUREIRO: Velocidade, Aceleração e Força (12) ---
+      {
+        id: 'ave_vaf_01', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'base',
+        prompt: 'Um ciclista percorre 60 m em 5 s a ritmo constante. Qual é a rapidez média?',
+        options: ['12 m/s', '300 m/s', '55 m/s'],
+        correctIndex: 0,
+        explanation: 'A rapidez média calcula-se dividindo a distância pelo tempo: 60 m / 5 s = 12 m/s.'
+      },
+      {
+        id: 'ave_vaf_02', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'base',
+        prompt: 'A 20 m/s constantes, que distância percorre um comboio em 10 s?',
+        options: ['200 m', '2 m', '30 m'],
+        correctIndex: 0,
+        explanation: 'Em movimento uniforme, distância = rapidez × tempo: 20 m/s × 10 s = 200 m.'
+      },
+      {
+        id: 'ave_vaf_03', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'médio',
+        prompt: 'Um carro parte do repouso e atinge 18 m/s em 6 s. Qual é a aceleração média?',
+        options: ['3 m/s²', '108 m/s²', '12 m/s²'],
+        correctIndex: 0,
+        explanation: 'Aceleração é a variação da velocidade a dividir pelo tempo: (18 - 0) / 6 = 3 m/s².'
+      },
+      {
+        id: 'ave_vaf_04', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'desafio',
+        prompt: 'Uma sonda move-se no espaço sem forças a atuar nela. O que faz a velocidade?',
+        options: ['Mantém-se constante', 'Diminui até parar', 'Aumenta sozinha'],
+        correctIndex: 0,
+        explanation: 'Sem força resultante, um corpo em movimento mantém a sua velocidade indefinidamente (inércia).'
+      },
+      {
+        id: 'ave_vaf_05', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'base',
+        prompt: 'Usando g = 10 m/s², qual é o peso de uma mochila de 6 kg na Terra?',
+        options: ['60 N', '6 N', '0,6 N'],
+        correctIndex: 0,
+        explanation: 'O peso calcula-se por P = m × g: 6 kg × 10 m/s² = 60 N.'
+      },
+      {
+        id: 'ave_vaf_06', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'médio',
+        prompt: 'Levas uma pedra de 4 kg da Terra para a Lua. O que muda na pedra?',
+        options: ['Muda o peso, não massa', 'Muda a massa e o peso', 'Não muda nada'],
+        correctIndex: 0,
+        explanation: 'A massa (4 kg) mede a quantidade de matéria e não varia; o peso diminui porque a gravidade lunar é menor.'
+      },
+      {
+        id: 'ave_vaf_07', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'médio',
+        prompt: 'Empurras uma caixa com 30 N para a direita e o atrito trava com 10 N. Força resultante?',
+        options: ['20 N para a direita', '40 N para a direita', '10 N para a esquerda'],
+        correctIndex: 0,
+        explanation: 'Forças colineares em sentidos opostos subtraem-se: 30 N - 10 N = 20 N no sentido da maior.'
+      },
+      {
+        id: 'ave_vaf_08', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'médio',
+        prompt: 'Num gráfico distância-tempo, uma linha horizontal significa que o corpo está:',
+        options: ['Parado', 'A acelerar muito', 'A andar para trás'],
+        correctIndex: 0,
+        explanation: 'Se a posição não muda com o passar do tempo, o corpo encontra-se em repouso.'
+      },
+      {
+        id: 'ave_vaf_09', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'desafio',
+        prompt: 'Um carro trava de 24 m/s até 4 m/s em 4 s. Qual é a aceleração média?',
+        options: ['-5 m/s²', '7 m/s²', '-20 m/s²'],
+        correctIndex: 0,
+        explanation: 'a = (vf - vi) / Δt = (4 - 24) / 4 = -20 / 4 = -5 m/s²; o sinal negativo indica travagem.'
+      },
+      {
+        id: 'ave_vaf_10', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'base',
+        prompt: 'Qual é a unidade do Sistema Internacional (SI) para a força?',
+        options: ['Newton (N)', 'Joule (J)', 'Watt (W)'],
+        correctIndex: 0,
+        explanation: 'As forças medem-se em Newton (N), em homenagem a Isaac Newton.'
+      },
+      {
+        id: 'ave_vaf_11', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'médio',
+        prompt: 'Uma força resultante de 20 N atua num carrinho de 4 kg. Qual é a aceleração?',
+        options: ['5 m/s²', '80 m/s²', '16 m/s²'],
+        correctIndex: 0,
+        explanation: 'Pela relação F = m × a, temos a = F / m = 20 N / 4 kg = 5 m/s².'
+      },
+      {
+        id: 'ave_vaf_12', mode: 'aventureiro', topic: 'Velocidade e Força', difficulty: 'base',
+        prompt: 'Porque têm as solas das sapatilhas ranhuras?',
+        options: ['Aumentar o atrito', 'Eliminar a gravidade', 'Diminuir a massa'],
+        correctIndex: 0,
+        explanation: 'As ranhuras escoam água e aumentam a aderência ao chão, evitando escorregadelas.'
+      },
+
+      // --- AVENTUREIRO: Energia, Densidade e Pressão (12) ---
+      {
+        id: 'ave_edp_01', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'base',
+        prompt: 'Um bloco tem massa 200 g e volume 50 cm³. Qual é a sua densidade?',
+        options: ['4 g/cm³', '0,25 g/cm³', '10 000 g/cm³'],
+        correctIndex: 0,
+        explanation: 'Densidade = massa / volume = 200 g / 50 cm³ = 4 g/cm³.'
+      },
+      {
+        id: 'ave_edp_02', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'base',
+        prompt: 'A densidade da água é 1 g/cm³. Um objeto maciço de 0,8 g/cm³ na água:',
+        options: ['Flutua na água', 'Afunda rapidamente', 'Dissolve-se logo'],
+        correctIndex: 0,
+        explanation: 'Como a sua densidade (0,8 g/cm³) é menor do que a da água (1 g/cm³), o objeto flutua.'
+      },
+      {
+        id: 'ave_edp_03', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'base',
+        prompt: 'Uma força perpendicular de 100 N atua numa área de 2 m². Qual é a pressão?',
+        options: ['50 Pa', '200 Pa', '98 Pa'],
+        correctIndex: 0,
+        explanation: 'Pressão = Força / Área = 100 N / 2 m² = 50 Pa.'
+      },
+      {
+        id: 'ave_edp_04', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'médio',
+        prompt: 'Porque não se afundam tanto as raquetes de neve na neve fofa?',
+        options: ['Aumentam área, menos P', 'Reduzem o teu peso', 'Aquecem a neve'],
+        correctIndex: 0,
+        explanation: 'Distribuindo o mesmo peso por uma área maior, a pressão exercida sobre a neve diminui.'
+      },
+      {
+        id: 'ave_edp_05', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'base',
+        prompt: 'O que acontece à pressão na água à medida que mergulhas mais fundo?',
+        options: ['Aumenta ao descer', 'Diminui sempre', 'Mantém-se igual'],
+        correctIndex: 0,
+        explanation: 'Quanto maior a profundidade, maior é o peso da coluna de água acima de ti, aumentando a pressão.'
+      },
+      {
+        id: 'ave_edp_06', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'desafio',
+        prompt: 'Quando duplicas a velocidade de um carro, a sua energia cinética:',
+        options: ['Quadruplica (4×)', 'Duplica (2×)', 'Fica igual'],
+        correctIndex: 0,
+        explanation: 'Como Ec = ½ m v², duplicar v multiplica v² por 2² = 4 vezes.'
+      },
+      {
+        id: 'ave_edp_07', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'base',
+        prompt: 'Um vaso no 3.º andar tem mais energia potencial gravítica do que no rés do chão por causa:',
+        options: ['Da maior altura', 'Da maior temperatura', 'Da menor massa'],
+        correctIndex: 0,
+        explanation: 'A energia potencial gravítica (m × g × h) cresce diretamente com a altura h.'
+      },
+      {
+        id: 'ave_edp_08', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'base',
+        prompt: 'Ao cair de uma prateleira, a energia potencial da bola transforma-se sobretudo em:',
+        options: ['Energia cinética', 'Energia elétrica', 'Energia nuclear'],
+        correctIndex: 0,
+        explanation: 'À medida que a altura diminui, a bola acelera e a energia potencial converte-se em cinética.'
+      },
+      {
+        id: 'ave_edp_09', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'médio',
+        prompt: 'Usando g = 10 m/s², qual a energia potencial de 2 kg a 5 m de altura?',
+        options: ['100 J', '10 J', '25 J'],
+        correctIndex: 0,
+        explanation: 'Ep = m × g × h = 2 kg × 10 m/s² × 5 m = 100 J.'
+      },
+      {
+        id: 'ave_edp_10', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'desafio',
+        prompt: 'Um carro de 1000 kg move-se a 4 m/s. Qual é a sua energia cinética?',
+        options: ['8000 J', '4000 J', '2000 J'],
+        correctIndex: 0,
+        explanation: 'Ec = ½ × m × v² = 0,5 × 1000 × 4² = 500 × 16 = 8000 J.'
+      },
+      {
+        id: 'ave_edp_11', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'base',
+        prompt: 'Qual é a unidade SI de energia?',
+        options: ['Joule (J)', 'Newton (N)', 'Pascal (Pa)'],
+        correctIndex: 0,
+        explanation: 'Todas as formas de energia e trabalho medem-se em Joule (J).'
+      },
+      {
+        id: 'ave_edp_12', mode: 'aventureiro', topic: 'Energia, Densidade e Pressão', difficulty: 'médio',
+        prompt: 'Num pêndulo ideal sem atrito, onde é máxima a energia cinética?',
+        options: ['No ponto mais baixo', 'Nos extremos altos', 'Igual em todo o arco'],
+        correctIndex: 0,
+        explanation: 'No ponto mais baixo toda a energia potencial convertida traduz-se em velocidade máxima.'
+      },
+
+      // --- AVENTUREIRO: Circuitos Elétricos Simples (12) ---
+      {
+        id: 'ave_cir_01', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'desafio',
+        prompt: 'Num circuito simples com uma pilha e uma lâmpada, o que acontece à corrente após a lâmpada?',
+        options: ['Mantém o mesmo valor', 'Gasta-se na lâmpada', 'Desaparece no fio'],
+        correctIndex: 0,
+        explanation: 'A corrente elétrica conserva-se ao longo de um ramo único; o que se transforma é a energia elétrica em luz e calor.'
+      },
+      {
+        id: 'ave_cir_02', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'base',
+        prompt: 'Para a lâmpada acender, o circuito elétrico tem de estar:',
+        options: ['Fechado sem cortes', 'Aberto no interruptor', 'Sem pilha ligada'],
+        correctIndex: 0,
+        explanation: 'As cargas elétricas só circulam continuamente num percurso fechado.'
+      },
+      {
+        id: 'ave_cir_03', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'médio',
+        prompt: 'Duas lâmpadas estão ligadas em série. Se uma fundir, o que acontece à outra?',
+        options: ['Apaga-se também', 'Brilha o dobro', 'Fica igual'],
+        correctIndex: 0,
+        explanation: 'Em série existe apenas um caminho; se uma lâmpada interrompe o fio, o circuito abre.'
+      },
+      {
+        id: 'ave_cir_04', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'médio',
+        prompt: 'As lâmpadas de casa ligam-se em paralelo porque:',
+        options: ['Funcionam independentes', 'Gastam zero energia', 'Usam menos fios'],
+        correctIndex: 0,
+        explanation: 'Em paralelo cada lâmpada tem o seu próprio ramo e recebe toda a tensão da fonte.'
+      },
+      {
+        id: 'ave_cir_05', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'base',
+        prompt: 'Qual é a função de uma pilha num circuito?',
+        options: ['Fornecer tensão (ddp)', 'Consumir eletrões', 'Parar a corrente'],
+        correctIndex: 0,
+        explanation: 'A pilha fornece a diferença de potencial (energia por carga) que impulsiona a corrente.'
+      },
+      {
+        id: 'ave_cir_06', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'base',
+        prompt: 'Que aparelho mede a intensidade da corrente elétrica num circuito?',
+        options: ['Amperímetro', 'Voltímetro', 'Termómetro'],
+        correctIndex: 0,
+        explanation: 'O amperímetro mede a corrente elétrica (em amperes) e liga-se em série no ramo.'
+      },
+      {
+        id: 'ave_cir_07', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'base',
+        prompt: 'Que unidade SI mede a intensidade da corrente elétrica?',
+        options: ['Ampere (A)', 'Volt (V)', 'Ohm (Ω)'],
+        correctIndex: 0,
+        explanation: 'A intensidade da corrente elétrica mede-se em ampere (A).'
+      },
+      {
+        id: 'ave_cir_08', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'base',
+        prompt: 'Qual destes materiais conduz melhor a corrente elétrica?',
+        options: ['Cobre', 'Borracha', 'Vidro seco'],
+        correctIndex: 0,
+        explanation: 'Os metais como o cobre têm eletrões livres que conduzem facilmente a corrente.'
+      },
+      {
+        id: 'ave_cir_09', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'médio',
+        prompt: 'Para medir a tensão elétrica numa lâmpada, o voltímetro liga-se:',
+        options: ['Em paralelo', 'Em série', 'Fora do circuito'],
+        correctIndex: 0,
+        explanation: 'O voltímetro liga-se em paralelo aos terminais do componente para comparar o potencial entre eles.'
+      },
+      {
+        id: 'ave_cir_10', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'médio',
+        prompt: 'Se ligares duas pilhas iguais em série (mesmo sentido) à lanterna, a lâmpada:',
+        options: ['Brilha mais forte', 'Brilha mais fraco', 'Não acende'],
+        correctIndex: 0,
+        explanation: 'Pilhas em série no mesmo sentido somam as suas tensões, aumentando a corrente na lâmpada.'
+      },
+      {
+        id: 'ave_cir_11', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'médio',
+        prompt: 'O que constitui a corrente elétrica num fio metálico?',
+        options: ['Movimento de eletrões', 'Calor a viajar no fio', 'Água dentro do cobre'],
+        correctIndex: 0,
+        explanation: 'Nos condutores metálicos, a corrente é um fluxo ordenado de eletrões livres.'
+      },
+      {
+        id: 'ave_cir_12', mode: 'aventureiro', topic: 'Circuitos Elétricos', difficulty: 'desafio',
+        prompt: 'Ligas duas lâmpadas iguais em paralelo à mesma pilha ideal. Cada uma brilha:',
+        options: ['Igual a uma sozinha', 'Metade do brilho', 'O dobro do brilho'],
+        correctIndex: 0,
+        explanation: 'Em paralelo com fonte ideal, cada ramo recebe a mesma tensão total da pilha.'
+      },
+
+      // --- MESTRE: Leis de Newton e Cinemática (12) ---
+      {
+        id: 'mes_nc_01', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'base',
+        prompt: 'Pela 1.ª Lei de Newton, se a força resultante for nula, um corpo em movimento:',
+        options: ['Mantém a velocidade', 'Abranda até parar', 'Acelera devagar'],
+        correctIndex: 0,
+        explanation: 'Lei da Inércia: sem força resultante, o vetor velocidade mantém módulo, direção e sentido.'
+      },
+      {
+        id: 'mes_nc_02', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'base',
+        prompt: 'Um corpo de 5 kg acelera a 3 m/s². Pela 2.ª Lei de Newton, qual é a força resultante?',
+        options: ['15 N', '1,67 N', '8 N'],
+        correctIndex: 0,
+        explanation: 'Pela 2.ª Lei de Newton, F = m × a = 5 kg × 3 m/s² = 15 N.'
+      },
+      {
+        id: 'mes_nc_03', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'médio',
+        prompt: 'A Terra atrai uma maçã com 2 N (3.ª Lei de Newton). Com que força a maçã atrai a Terra?',
+        options: ['2 N para cima', '0 N, é muito leve', '20 N para cima'],
+        correctIndex: 0,
+        explanation: 'Ação e reação têm sempre exatamente o mesmo módulo e sentidos opostos, atuando em corpos diferentes.'
+      },
+      {
+        id: 'mes_nc_04', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'desafio',
+        prompt: 'Porque não se anulam entre si as forças de ação e reação da 3.ª Lei de Newton?',
+        options: ['Atuam em dois corpos', 'Têm valores distintos', 'Atuam no mesmo corpo'],
+        correctIndex: 0,
+        explanation: 'Só se anulam forças aplicadas no mesmo corpo; a ação e a reação atuam em corpos distintos.'
+      },
+      {
+        id: 'mes_nc_05', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'base',
+        prompt: 'Com g = 10 m/s², largas uma pedra do repouso. Qual a velocidade após 3 s (sem ar)?',
+        options: ['30 m/s', '15 m/s', '3,3 m/s'],
+        correctIndex: 0,
+        explanation: 'Em queda livre do repouso, v = g × t = 10 m/s² × 3 s = 30 m/s.'
+      },
+      {
+        id: 'mes_nc_06', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'médio',
+        prompt: 'Com g = 10 m/s², uma pedra cai do repouso durante 2 s. Que distância percorreu?',
+        options: ['20 m', '10 m', '40 m'],
+        correctIndex: 0,
+        explanation: 'Usando Δy = ½ g t²: 0,5 × 10 × 2² = 5 × 4 = 20 m.'
+      },
+      {
+        id: 'mes_nc_07', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'médio',
+        prompt: 'Um móvel parte a 10 m/s com aceleração constante de 2 m/s² durante 4 s. Velocidade final?',
+        options: ['18 m/s', '8 m/s', '20 m/s'],
+        correctIndex: 0,
+        explanation: 'v = v0 + a × t = 10 + 2 × 4 = 18 m/s.'
+      },
+      {
+        id: 'mes_nc_08', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'desafio',
+        prompt: 'Num lançamento vertical para cima, no ponto mais alto a velocidade e a aceleração são:',
+        options: ['v = 0 e a = g', 'v = 0 e a = 0', 'v = máx e a = 0'],
+        correctIndex: 0,
+        explanation: 'No topo o corpo para por um instante (v = 0), mas a gravidade continua a atuar (a = g para baixo).'
+      },
+      {
+        id: 'mes_nc_09', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'desafio',
+        prompt: 'Um objeto move-se em círculo com rapidez constante. A aceleração é:',
+        options: ['Centrípeta (não nula)', 'Nula (a = 0)', 'Tangencial constante'],
+        correctIndex: 0,
+        explanation: 'Como a direção da velocidade muda continuamente, existe aceleração centrípeta dirigida para o centro.'
+      },
+      {
+        id: 'mes_nc_10', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'médio',
+        prompt: 'Num gráfico velocidade-tempo, o que representa a área sob a curva?',
+        options: ['Deslocamento', 'Aceleração', 'Força aplicada'],
+        correctIndex: 0,
+        explanation: 'A área entre a curva v(t) e o eixo do tempo corresponde ao deslocamento no intervalo.'
+      },
+      {
+        id: 'mes_nc_11', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'médio',
+        prompt: 'Num gráfico velocidade-tempo, o declive da reta representa:',
+        options: ['Aceleração', 'Distância percorrida', 'Energia cinética'],
+        correctIndex: 0,
+        explanation: 'O declive Δv/Δt traduz a taxa de variação da velocidade, isto é, a aceleração.'
+      },
+      {
+        id: 'mes_nc_12', mode: 'mestre', topic: 'Leis de Newton e Cinemática', difficulty: 'médio',
+        prompt: 'Com g = 10 m/s², que distância cai um corpo do repouso em 4 s (sem ar)?',
+        options: ['80 m', '40 m', '160 m'],
+        correctIndex: 0,
+        explanation: 'Δy = ½ g t² = 0,5 × 10 × 4² = 5 × 16 = 80 m.'
+      },
+
+      // --- MESTRE: Trabalho, Potência e Momento Linear (12) ---
+      {
+        id: 'mes_tpm_01', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'base',
+        prompt: 'Empurras um caixote com 40 N ao longo de 5 m na mesma direção. Trabalho realizado?',
+        options: ['200 J', '8 J', '45 J'],
+        correctIndex: 0,
+        explanation: 'W = F × d × cos(0°) = 40 N × 5 m × 1 = 200 J.'
+      },
+      {
+        id: 'mes_tpm_02', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'desafio',
+        prompt: 'Seguras uma mala com 150 N e andas 10 m na horizontal. Trabalho dessa força vertical?',
+        options: ['0 J (força ⊥ deslc.)', '1500 J', '15 J'],
+        correctIndex: 0,
+        explanation: 'Como a força vertical é perpendicular ao deslocamento horizontal (cos 90° = 0), o trabalho é 0 J.'
+      },
+      {
+        id: 'mes_tpm_03', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'base',
+        prompt: 'Uma grua realiza 6000 J de trabalho em 12 s. Qual é a potência média?',
+        options: ['500 W', '72 000 W', '50 W'],
+        correctIndex: 0,
+        explanation: 'Potência = Trabalho / tempo = 6000 J / 12 s = 500 W.'
+      },
+      {
+        id: 'mes_tpm_04', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'base',
+        prompt: 'Qual é o momento linear de um bloco de 3 kg a 8 m/s?',
+        options: ['24 kg·m/s', '11 kg·m/s', '2,67 kg·m/s'],
+        correctIndex: 0,
+        explanation: 'Momento linear p = m × v = 3 kg × 8 m/s = 24 kg·m/s.'
+      },
+      {
+        id: 'mes_tpm_05', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'desafio',
+        prompt: 'Um patinador de 60 kg parado empurra um de 40 kg a 3 m/s para a direita. Velocidade do 1.º?',
+        options: ['2 m/s à esquerda', '3 m/s à esquerda', '4,5 m/s à esquerda'],
+        correctIndex: 0,
+        explanation: 'Conservação do momento linear: 60·v1 = 40·3 ⇒ v1 = 120/60 = 2 m/s em sentido oposto.'
+      },
+      {
+        id: 'mes_tpm_06', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'médio',
+        prompt: 'Aplicas uma força de 10 N durante 3 s num corpo livre. Qual é o impulso?',
+        options: ['30 N·s', '3,3 N·s', '13 N·s'],
+        correctIndex: 0,
+        explanation: 'Impulso I = F × Δt = 10 N × 3 s = 30 N·s (igual à variação do momento linear).'
+      },
+      {
+        id: 'mes_tpm_07', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'médio',
+        prompt: 'Um carrinho de 2 kg a 6 m/s colide e une-se a outro de 2 kg parado. Velocidade final?',
+        options: ['3 m/s', '6 m/s', '1,5 m/s'],
+        correctIndex: 0,
+        explanation: 'Conservação do momento: 2×6 = (2+2)×v ⇒ v = 12/4 = 3 m/s.'
+      },
+      {
+        id: 'mes_tpm_08', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'desafio',
+        prompt: 'Com g = 10 m/s², uma pedra de 2 kg cai de 20 m (sem ar). Velocidade ao tocar no chão?',
+        options: ['20 m/s', '10 m/s', '40 m/s'],
+        correctIndex: 0,
+        explanation: 'Por conservação da energia mecânica, mgh = ½mv² ⇒ v = √(2×10×20) = √400 = 20 m/s.'
+      },
+      {
+        id: 'mes_tpm_09', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'médio',
+        prompt: 'Se triplicares a velocidade de um objeto, por quanto se multiplica a energia cinética?',
+        options: ['Por 9', 'Por 3', 'Por 6'],
+        correctIndex: 0,
+        explanation: 'Como Ec é proporcional a v², triplicar a velocidade aumenta Ec por 3² = 9 vezes.'
+      },
+      {
+        id: 'mes_tpm_10', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'base',
+        prompt: 'Um motor consome 1000 J elétricos e fornece 750 J úteis. Qual é o rendimento?',
+        options: ['75 %', '25 %', '133 %'],
+        correctIndex: 0,
+        explanation: 'Rendimento η = (energia útil / energia fornecida) × 100 = (750 / 1000) × 100 = 75 %.'
+      },
+      {
+        id: 'mes_tpm_11', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'médio',
+        prompt: 'Numa colisão elástica num sistema isolado, o que se conserva?',
+        options: ['Momento e E. cinética', 'Só momento linear', 'Só energia cinética'],
+        correctIndex: 0,
+        explanation: 'Numa colisão elástica e isolada conservam-se tanto o momento linear total como a energia cinética.'
+      },
+      {
+        id: 'mes_tpm_12', mode: 'mestre', topic: 'Trabalho, Potência e Momento', difficulty: 'base',
+        prompt: 'Qual é a unidade SI de potência?',
+        options: ['Watt (W)', 'Joule (J)', 'Newton (N)'],
+        correctIndex: 0,
+        explanation: '1 Watt corresponde à transferência de 1 Joule de energia por segundo (1 J/s).'
+      },
+
+      // --- MESTRE: Ondas, Lei de Ohm e Termodinâmica (12) ---
+      {
+        id: 'mes_oot_01', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'base',
+        prompt: 'Uma onda tem frequência 5 Hz e comprimento de onda 4 m. Qual a velocidade?',
+        options: ['20 m/s', '1,25 m/s', '9 m/s'],
+        correctIndex: 0,
+        explanation: 'A velocidade de propagação é v = λ × f = 4 m × 5 Hz = 20 m/s.'
+      },
+      {
+        id: 'mes_oot_02', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'médio',
+        prompt: 'Qual é o período de uma onda cuja frequência é 50 Hz?',
+        options: ['0,02 s', '50 s', '0,5 s'],
+        correctIndex: 0,
+        explanation: 'O período é o inverso da frequência: T = 1 / f = 1 / 50 = 0,02 s.'
+      },
+      {
+        id: 'mes_oot_03', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'médio',
+        prompt: 'Que tipo de onda é o som a propagar-se no ar?',
+        options: ['Mecânica longitudinal', 'Eletromagnética', 'Transversal no vácuo'],
+        correctIndex: 0,
+        explanation: 'No ar, as partículas oscilam na mesma direção da propagação da onda sonora (longitudinal).'
+      },
+      {
+        id: 'mes_oot_04', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'médio',
+        prompt: 'Se a frequência de um som duplicar no mesmo meio, o comprimento de onda:',
+        options: ['Passa para metade', 'Duplica também', 'Fica igual'],
+        correctIndex: 0,
+        explanation: 'Como a velocidade v = λ × f se mantém no mesmo meio, duplicar f reduz λ para metade.'
+      },
+      {
+        id: 'mes_oot_05', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'base',
+        prompt: 'Pela Lei de Ohm, uma resistência de 6 Ω sob 18 V tem corrente de:',
+        options: ['3 A', '108 A', '12 A'],
+        correctIndex: 0,
+        explanation: 'I = U / R = 18 V / 6 Ω = 3 A.'
+      },
+      {
+        id: 'mes_oot_06', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'base',
+        prompt: 'Uma corrente de 2 A percorre uma resistência de 15 Ω. Qual é a tensão?',
+        options: ['30 V', '7,5 V', '13 V'],
+        correctIndex: 0,
+        explanation: 'Pela Lei de Ohm, U = R × I = 15 Ω × 2 A = 30 V.'
+      },
+      {
+        id: 'mes_oot_07', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'médio',
+        prompt: 'Qual é a potência dissipada por uma lâmpada de 12 V com corrente de 2 A?',
+        options: ['24 W', '6 W', '14 W'],
+        correctIndex: 0,
+        explanation: 'A potência elétrica é P = U × I = 12 V × 2 A = 24 W.'
+      },
+      {
+        id: 'mes_oot_08', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'desafio',
+        prompt: 'Qual é a diferença fundamental entre calor e temperatura?',
+        options: ['Calor é energia em fluxo', 'São exatamente iguais', 'Temperatura é em Joule'],
+        correctIndex: 0,
+        explanation: 'Temperatura mede a agitação média das partículas; calor é a energia transferida devido à diferença de temperatura.'
+      },
+      {
+        id: 'mes_oot_09', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'base',
+        prompt: '25 °C correspondem a que temperatura absoluta na escala Kelvin (T = t + 273)?',
+        options: ['298 K', '248 K', '273 K'],
+        correctIndex: 0,
+        explanation: 'T = 25 + 273 = 298 K.'
+      },
+      {
+        id: 'mes_oot_10', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'desafio',
+        prompt: 'Durante a fusão de gelo puro a 0 °C (enquanto derrete), a temperatura da mistura:',
+        options: ['Mantém-se nos 0 °C', 'Sobe rápido a 10 °C', 'Desce abaixo de zero'],
+        correctIndex: 0,
+        explanation: 'Enquanto há mudança de fase, a energia fornecida quebra ligações sem aumentar a temperatura.'
+      },
+      {
+        id: 'mes_oot_11', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'médio',
+        prompt: 'Num gás ideal a temperatura constante, se reduzires o volume para metade, a pressão:',
+        options: ['Duplica', 'Passa a metade', 'Fica igual'],
+        correctIndex: 0,
+        explanation: 'Pela Lei de Boyle-Mariotte (P·V = constante), metade do volume implica o dobro da pressão.'
+      },
+      {
+        id: 'mes_oot_12', mode: 'mestre', topic: 'Ondas, Ohm e Termodinâmica', difficulty: 'médio',
+        prompt: 'Duas resistências de 4 Ω e 6 Ω ligadas em série dão uma resistência equivalente de:',
+        options: ['10 Ω', '2,4 Ω', '2 Ω'],
+        correctIndex: 0,
+        explanation: 'Em série, a resistência equivalente é a soma direta: 4 Ω + 6 Ω = 10 Ω.'
+      }
+    ];
+
+    // =========================================================================
+    // 9. QUIZ ENGINE
+    // =========================================================================
+    const QUIZ = (() => {
+      const decks = {
+        explorador: [],
+        aventureiro: [],
+        mestre: []
+      };
+      const lastDrawnId = {
+        explorador: null,
+        aventureiro: null,
+        mestre: null
+      };
+
+      function getPool(mode) {
+        return QUESTIONS.filter((q) => q.mode === mode);
+      }
+
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function drawNext(mode) {
+        const pool = getPool(mode);
+        if (pool.length === 0) return null;
+        if (!decks[mode] || decks[mode].length === 0) {
+          decks[mode] = shuffleArray(pool.map((q) => q.id));
+          // Prevent immediate repeat across deck boundary
+          if (decks[mode].length > 1 && decks[mode][0] === lastDrawnId[mode]) {
+            const swapIdx = 1 + Math.floor(Math.random() * (decks[mode].length - 1));
+            const tmp = decks[mode][0];
+            decks[mode][0] = decks[mode][swapIdx];
+            decks[mode][swapIdx] = tmp;
+          }
+        }
+        const nextId = decks[mode].shift();
+        lastDrawnId[mode] = nextId;
+        return pool.find((q) => q.id === nextId) || pool[0];
+      }
+
+      function shuffleOptions(question) {
+        const indices = shuffleArray([0, 1, 2]);
+        const options = indices.map((idx) => question.options[idx]);
+        const correctLane = indices.indexOf(question.correctIndex);
+        return { options, correctLane };
+      }
+
+      function applyHintToGate(gate) {
+        if (!gate || gate.eliminatedLane !== -1) return false;
+        const wrongLanes = [0, 1, 2].filter((lane) => lane !== gate.correctLane);
+        gate.eliminatedLane = wrongLanes[Math.floor(Math.random() * wrongLanes.length)];
+        return true;
+      }
+
+      function spawnGate(run) {
+        const q = drawNext(run.mode);
+        if (!q) return null;
+        const shuffled = shuffleOptions(q);
+        const leadDist = Math.max(66, run.speed * CONFIG.QUIZ_LEAD_SECONDS);
+        const gate = {
+          question: q,
+          options: shuffled.options,
+          correctLane: shuffled.correctLane,
+          eliminatedLane: -1,
+          z: leadDist,
+          totalZ: leadDist
+        };
+
+        if (run.hasHintCharge) {
+          run.hasHintCharge = false;
+          applyHintToGate(gate);
+        }
+
+        // Guarantee gate safety buffer: remove any obstacle too close to the gate
+        run.obstacles = run.obstacles.filter(
+          (obs) => obs.z < gate.z - CONFIG.GATE_CLEARANCE_BEFORE || obs.z > gate.z + CONFIG.GATE_CLEARANCE_AFTER
+        );
+        run.activeGate = gate;
+        UI.updateQuizBanner(gate);
+        return gate;
+      }
+
+      function resetDecks() {
+        decks.explorador = [];
+        decks.aventureiro = [];
+        decks.mestre = [];
+        lastDrawnId.explorador = null;
+        lastDrawnId.aventureiro = null;
+        lastDrawnId.mestre = null;
+      }
+
+      return {
+        getPool,
+        drawNext,
+        shuffleOptions,
+        applyHintToGate,
+        spawnGate,
+        resetDecks
+      };
+    })();
+
+    // =========================================================================
+    // 10. ENTITIES
+    // =========================================================================
+    const ENTITIES = (() => {
+      const particles = [];
+      for (let i = 0; i < CONFIG.PARTICLE_POOL_SIZE; i++) {
+        particles.push({
+          active: false,
+          x: 0, y: 0, z: 0,
+          vx: 0, vy: 0, vz: 0,
+          life: 0, maxLife: 1,
+          size: 4, color: '#1B4D9E'
+        });
+      }
+      let particleCursor = 0;
+
+      function clearParticles() {
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].active = false;
+        }
+      }
+
+      function emitBurst(x, y, z, count, color) {
+        const actualCount = STATE.settings.reducedMotion ? Math.min(3, count) : count;
+        for (let i = 0; i < actualCount; i++) {
+          const p = particles[particleCursor];
+          particleCursor = (particleCursor + 1) % particles.length;
+          p.active = true;
+          p.x = x + (Math.random() - 0.5) * 0.6;
+          p.y = y + Math.random() * 0.6;
+          p.z = z;
+          p.vx = (Math.random() - 0.5) * 5.5;
+          p.vy = 2.5 + Math.random() * 6.5;
+          p.vz = (Math.random() - 0.5) * 3;
+          p.maxLife = 0.35 + Math.random() * 0.35;
+          p.life = p.maxLife;
+          p.size = 3 + Math.random() * 4;
+          p.color = color;
+        }
+      }
+
+      function updateParticles(dt) {
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!p.active) continue;
+          p.life -= dt;
+          if (p.life <= 0) {
+            p.active = false;
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.vy -= 18 * dt;
+          if (p.y < 0) {
+            p.y = 0;
+            p.vy *= -0.3;
+          }
+        }
+      }
+
+      function laneToX(lane) {
+        return (lane - 1) * CONFIG.LANE_WIDTH;
+      }
+
+      function xToNearestLane(x) {
+        const raw = Math.round(x / CONFIG.LANE_WIDTH + 1);
+        return Math.max(0, Math.min(2, raw));
+      }
+
+      function spawnObstacleWave(run) {
+        // Never overlap an approaching quiz gate
+        if (run.activeGate) return;
+        const z = 88;
+        const types = ['low', 'high', 'tall'];
+        const laneCount = Math.random() < 0.32 ? 2 : 1;
+        const lanes = [0, 1, 2];
+        // Pick lanes without blocking all 3 with tall obstacles
+        const chosenLanes = [];
+        for (let i = 0; i < laneCount; i++) {
+          const idx = Math.floor(Math.random() * lanes.length);
+          chosenLanes.push(lanes.splice(idx, 1)[0]);
+        }
+
+        chosenLanes.forEach((lane) => {
+          const kind = types[Math.floor(Math.random() * types.length)];
+          run.obstacles.push({
+            lane,
+            x: laneToX(lane),
+            kind,
+            z,
+            hit: false
+          });
+        });
+
+        // Occasionally place a coin line in the open lane
+        if (lanes.length > 0 && Math.random() < 0.65) {
+          const safeLane = lanes[Math.floor(Math.random() * lanes.length)];
+          for (let k = 0; k < 3; k++) {
+            run.coins.push({
+              lane: safeLane,
+              x: laneToX(safeLane),
+              y: 0.9,
+              z: z + k * 4.2,
+              collected: false
+            });
+          }
+        }
+      }
+
+      function spawnCoinArc(run) {
+        if (run.activeGate && run.activeGate.z < 30) return;
+        const lane = Math.floor(Math.random() * 3);
+        const zStart = 84;
+        const highArc = Math.random() < 0.35;
+        for (let i = 0; i < 4; i++) {
+          const arcY = highArc ? 0.9 + Math.sin((i / 3) * Math.PI) * 1.9 : 0.9;
+          run.coins.push({
+            lane,
+            x: laneToX(lane),
+            y: arcY,
+            z: zStart + i * 3.8,
+            collected: false
+          });
+        }
+      }
+
+      function spawnPowerup(run) {
+        if (run.activeGate) return;
+        const keys = Object.keys(CONFIG.POWERUPS);
+        const id = keys[Math.floor(Math.random() * keys.length)];
+        const lane = Math.floor(Math.random() * 3);
+        run.powerups.push({
+          id,
+          lane,
+          x: laneToX(lane),
+          y: 1.1,
+          z: 88,
+          collected: false
+        });
+      }
+
+      function activatePowerup(run, id) {
+        const cfg = CONFIG.POWERUPS[id];
+        if (!cfg) return;
+        AUDIO.play('powerup');
+
+        if (id === 'hint') {
+          if (run.activeGate) {
+            QUIZ.applyHintToGate(run.activeGate);
+            UI.updateQuizBanner(run.activeGate);
+          } else {
+            run.hasHintCharge = true;
+          }
+        } else {
+          run.activePowerup = { id, remaining: cfg.duration };
+        }
+
+        const seen = STORAGE.getJSON(STORAGE.KEYS.seenTips, {});
+        if (!seen[id]) {
+          seen[id] = true;
+          STORAGE.setJSON(STORAGE.KEYS.seenTips, seen);
+          UI.showTipToast(cfg.label, cfg.tip);
+        }
+      }
+
+      function updatePlayerKinematics(run, simDt) {
+        const p = run.player;
+        const isMoon = run.activePowerup && run.activePowerup.id === 'moon';
+        p.gravity = isMoon
+          ? CONFIG.PLAYER_GRAVITY * CONFIG.MOON_GRAVITY_FACTOR
+          : CONFIG.PLAYER_GRAVITY;
+
+        // Horizontal lane spring
+        const targetX = laneToX(p.targetLane);
+        const dx = targetX - p.x;
+        const step = Math.sign(dx) * Math.min(Math.abs(dx), 18 * simDt);
+        p.x += step;
+        p.lane = xToNearestLane(p.x);
+
+        // Slide timer
+        if (p.slideTimer > 0) {
+          p.slideTimer = Math.max(0, p.slideTimer - simDt);
+        }
+
+        // Vertical kinematics (real integration of velocity and gravitational acceleration)
+        if (!p.grounded || p.y > 0 || p.vy > 0) {
+          p.vy -= p.gravity * simDt;
+          p.y += p.vy * simDt;
+          if (p.y <= 0) {
+            p.y = 0;
+            p.vy = 0;
+            p.grounded = true;
+            if (!STATE.settings.reducedMotion) {
+              p.squashX = 1.2;
+              p.squashY = 0.8;
+            }
+          }
+        }
+
+        // Exponentially damp squash/stretch back to 1
+        const damp = Math.min(1, 14 * simDt);
+        p.squashX += (1 - p.squashX) * damp;
+        p.squashY += (1 - p.squashY) * damp;
+
+        if (p.grounded) {
+          p.stridePhase += run.speed * simDt * 0.65;
+        }
+      }
+
+      return {
+        particles,
+        clearParticles,
+        emitBurst,
+        updateParticles,
+        laneToX,
+        xToNearestLane,
+        spawnObstacleWave,
+        spawnCoinArc,
+        spawnPowerup,
+        activatePowerup,
+        updatePlayerKinematics
+      };
+    })();
+
+    // =========================================================================
+    // 11. COLLISIONS
+    // =========================================================================
+    const COLLISIONS = (() => {
+      function hurtPlayer(run, messageTitle, messageBody) {
+        run.lives -= 1;
+        run.combo = 1;
+        run.invulnTimer = CONFIG.INVULN_DURATION;
+        run.hitstopTimer = STATE.settings.reducedMotion ? 0 : 0.055;
+        run.shakeTrauma = STATE.settings.reducedMotion ? 0 : 0.7;
+        AUDIO.play('wrong');
+        ENTITIES.emitBurst(run.player.x, 1.0, 0, 14, '#B92B1C');
+        if (messageTitle) {
+          UI.showFeedbackToast('wrong', messageTitle, messageBody, 4.6);
+        }
+        if (run.lives <= 0) {
+          endRun(run);
+        }
+      }
+
+      function step(run, worldDt) {
+        const p = run.player;
+        const playerHeight = p.slideTimer > 0 ? 0.78 : 1.75;
+        const playerMinY = p.y;
+        const playerMaxY = p.y + playerHeight;
+        const hasMagnet = run.activePowerup && run.activePowerup.id === 'magnet';
+        const hasShield = run.activePowerup && run.activePowerup.id === 'shield';
+
+        // 1. Coins
+        for (let i = run.coins.length - 1; i >= 0; i--) {
+          const c = run.coins[i];
+          c.z -= run.speed * worldDt;
+          if (hasMagnet && c.z < 18 && c.z > -1.5 && !c.collected) {
+            c.x += (p.x - c.x) * Math.min(1, 10 * worldDt);
+            c.y += (p.y + 0.9 - c.y) * Math.min(1, 10 * worldDt);
+          }
+          if (!c.collected && Math.abs(c.z) < 1.05 && Math.abs(c.x - p.x) < 1.15 && c.y >= playerMinY - 0.5 && c.y <= playerMaxY + 0.7) {
+            c.collected = true;
+            const gain = 10 * run.combo;
+            run.score += gain;
+            AUDIO.play('coin');
+            ENTITIES.emitBurst(c.x, c.y, 0, 5, '#E09F1F');
+          }
+          if (c.collected || c.z < -6) {
+            run.coins.splice(i, 1);
+          }
+        }
+
+        // 2. Power-ups
+        for (let i = run.powerups.length - 1; i >= 0; i--) {
+          const pu = run.powerups[i];
+          pu.z -= run.speed * worldDt;
+          if (!pu.collected && Math.abs(pu.z) < 1.1 && Math.abs(pu.x - p.x) < 1.15 && pu.y >= playerMinY - 0.5 && pu.y <= playerMaxY + 0.7) {
+            pu.collected = true;
+            ENTITIES.activatePowerup(run, pu.id);
+            ENTITIES.emitBurst(pu.x, pu.y, 0, 10, '#6D3B8E');
+          }
+          if (pu.collected || pu.z < -6) {
+            run.powerups.splice(i, 1);
+          }
+        }
+
+        // 3. Obstacles
+        for (let i = run.obstacles.length - 1; i >= 0; i--) {
+          const obs = run.obstacles[i];
+          obs.z -= run.speed * worldDt;
+
+          if (!obs.hit && Math.abs(obs.z) < 0.75 && Math.abs(obs.x - p.x) < 0.92) {
+            let collidesY = false;
+            if (obs.kind === 'low') {
+              collidesY = playerMinY < 0.92;
+            } else if (obs.kind === 'high') {
+              collidesY = playerMaxY > 1.02 && playerMinY < 2.25;
+            } else {
+              collidesY = playerMinY < 2.35;
+            }
+
+            if (collidesY) {
+              obs.hit = true;
+              if (run.invulnTimer > 0) {
+                // Ignore during invulnerability window
+              } else if (hasShield) {
+                run.activePowerup = null;
+                run.invulnTimer = 1.4;
+                AUDIO.play('shield');
+                ENTITIES.emitBurst(p.x, p.y + 1.0, 0, 14, '#0B6E64');
+                UI.showFeedbackToast('tip', 'Escudo absorveu o impacto!', 'A energia da colisão foi dissipada pela barreira.', 2.6);
+              } else {
+                hurtPlayer(run, 'Colisão com obstáculo!', 'Perdeste uma vida. Aproveita os instantes de proteção para alinhar a via.');
+                if (STATE.current !== 'playing') return;
+              }
+            }
+          }
+
+          if (obs.z < -6) {
+            run.obstacles.splice(i, 1);
+          }
+        }
+
+        // 4. Quiz Gate
+        if (run.activeGate) {
+          const gate = run.activeGate;
+          gate.z -= run.speed * worldDt;
+          UI.updateQuizCountdown(gate, run.speed);
+
+          if (gate.z <= 0) {
+            const chosenLane = ENTITIES.xToNearestLane(p.x);
+            const isCorrect = chosenLane === gate.correctLane;
+            run.questionsAnswered += 1;
+
+            if (isCorrect) {
+              run.questionsCorrect += 1;
+              run.combo += 1;
+              run.bestCombo = Math.max(run.bestCombo, run.combo);
+              const pts = 150 * run.combo;
+              run.score += pts;
+              run.boostTimer = 2.6;
+              AUDIO.play('correct');
+              ENTITIES.emitBurst(p.x, 1.3, 0, 18, '#0B6E64');
+              UI.showFeedbackToast(
+                'correct',
+                'Correto! +' + pts + ' pontos (×' + run.combo + ')',
+                gate.question.explanation,
+                3.6
+              );
+            } else {
+              run.mistakes.push({
+                topic: gate.question.topic,
+                prompt: gate.question.prompt,
+                chosenText: gate.options[chosenLane],
+                correctText: gate.options[gate.correctLane],
+                explanation: gate.question.explanation
+              });
+              hurtPlayer(
+                run,
+                'Resposta certa: ' + gate.options[gate.correctLane],
+                gate.question.explanation
+              );
+            }
+
+            run.activeGate = null;
+            run.quizElapsed = 0;
+            run.nextQuizTimer = CONFIG.QUIZ_INTERVAL_MIN + Math.random() * (CONFIG.QUIZ_INTERVAL_MAX - CONFIG.QUIZ_INTERVAL_MIN);
+            UI.updateQuizBanner(null);
+          }
+        }
+      }
+
+      return { step };
+    })();
+
+    // =========================================================================
+    // 12. RENDER
+    // =========================================================================
+    const RENDER = (() => {
+      let canvas = null;
+      let ctx = null;
+      let width = 1280;
+      let height = 720;
+      let dpr = 1;
+      let bgCache = null;
+      let bgCacheEnvId = null;
+      let bgCacheW = 0;
+      let bgCacheH = 0;
+
+      function init(canvasEl) {
+        canvas = canvasEl;
+        ctx = canvas.getContext('2d');
+        resize();
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => resize());
+          ro.observe(canvas);
+        }
+        window.addEventListener('resize', resize);
+      }
+
+      function resize() {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        width = Math.max(320, Math.floor(rect.width || window.innerWidth));
+        height = Math.max(240, Math.floor(rect.height || window.innerHeight));
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        bgCacheEnvId = null;
+      }
+
+      function ensureBackdropCache(env) {
+        if (bgCache && bgCacheEnvId === env.id && bgCacheW === width && bgCacheH === height) {
+          return bgCache;
+        }
+        if (!bgCache) {
+          bgCache = document.createElement('canvas');
+        }
+        bgCache.width = width;
+        bgCache.height = height;
+        bgCacheW = width;
+        bgCacheH = height;
+        bgCacheEnvId = env.id;
+
+        const bctx = bgCache.getContext('2d');
+        const horizonY = height * 0.34;
+        const grad = bctx.createLinearGradient(0, 0, 0, height * 0.42);
+        grad.addColorStop(0, env.skyTop);
+        grad.addColorStop(1, env.skyBottom);
+        bctx.fillStyle = grad;
+        bctx.fillRect(0, 0, width, horizonY);
+
+        // Drafting grid lines in sky
+        bctx.strokeStyle = env.id === 'space' ? 'rgba(255,255,255,0.08)' : 'rgba(27,77,158,0.08)';
+        bctx.lineWidth = 1;
+        const gridGap = 36;
+        bctx.beginPath();
+        for (let gx = (width * 0.5) % gridGap; gx < width; gx += gridGap) {
+          bctx.moveTo(gx, 0);
+          bctx.lineTo(gx, horizonY);
+        }
+        for (let gy = gridGap; gy < horizonY; gy += gridGap) {
+          bctx.moveTo(0, gy);
+          bctx.lineTo(width, gy);
+        }
+        bctx.stroke();
+
+        // Ground side margins
+        bctx.fillStyle = env.id === 'space' ? '#1E293B' : '#E6DEC9';
+        bctx.fillRect(0, horizonY, width, height - horizonY);
+        return bgCache;
+      }
+
+      function project(worldX, worldY, worldZ) {
+        const horizonY = height * 0.34;
+        const camDist = 7.2;
+        const zClamped = Math.max(-2.5, worldZ);
+        const depth = camDist + zClamped;
+        const scale = (camDist / depth) * Math.min(width, height * 1.25) * 0.125;
+        const sx = width * 0.5 + worldX * scale;
+        const sy = horizonY + (height - horizonY) * (camDist / depth) * 0.88 - worldY * scale;
+        return { sx, sy, scale };
+      }
+
+      function drawEnvironmentBackdrop(env, runDist) {
+        const cached = ensureBackdropCache(env);
+        ctx.drawImage(cached, 0, 0, width, height);
+
+        const horizonY = height * 0.34;
+        // Parallax landmarks along horizon
+        const shift = (runDist * 1.4) % 200;
+        ctx.save();
+        if (env.id === 'lab') {
+          ctx.lineWidth = 1.8;
+          for (let x = -shift; x < width + 200; x += 200) {
+            // Lab bench apparatus & beaker
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.strokeStyle = '#64748B';
+            ctx.fillRect(x + 18, horizonY - 46, 30, 46);
+            ctx.strokeRect(x + 18, horizonY - 46, 30, 46);
+            ctx.fillStyle = 'rgba(11, 110, 100, 0.32)';
+            ctx.fillRect(x + 20, horizonY - 22, 26, 20);
+            // Pendulum / gauge frame
+            ctx.strokeStyle = '#1B4D9E';
+            ctx.beginPath();
+            ctx.arc(x + 106, horizonY - 26, 18, 0, Math.PI * 2);
+            ctx.moveTo(x + 106, horizonY - 26);
+            ctx.lineTo(x + 116, horizonY - 36);
+            ctx.stroke();
+          }
+        } else if (env.id === 'city') {
+          ctx.fillStyle = '#B8C5D4';
+          ctx.strokeStyle = '#64748B';
+          for (let x = -shift; x < width + 180; x += 180) {
+            const h1 = 44 + ((Math.round(x + shift) * 7) % 30);
+            ctx.fillRect(x + 12, horizonY - h1, 46, h1);
+            ctx.strokeRect(x + 12, horizonY - h1, 46, h1);
+            ctx.fillRect(x + 74, horizonY - 62, 38, 62);
+            ctx.strokeRect(x + 74, horizonY - 62, 38, 62);
+          }
+        } else if (env.id === 'space') {
+          ctx.fillStyle = '#E09F1F';
+          ctx.beginPath();
+          ctx.arc(width * 0.82, horizonY - 68, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FBF8F1';
+          ctx.beginPath();
+          ctx.ellipse(width * 0.82, horizonY - 68, 36, 9, -0.25, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = '#0B6E64';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = 0; x <= width; x += 24) {
+            const wy = horizonY - 12 + Math.sin((x + shift) * 0.04) * 6;
+            if (x === 0) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawTrack(env, runDist) {
+        const leftEdgeFar = project(-CONFIG.LANE_WIDTH * 1.5, 0, 128);
+        const rightEdgeFar = project(CONFIG.LANE_WIDTH * 1.5, 0, 128);
+        const leftEdgeNear = project(-CONFIG.LANE_WIDTH * 1.5, 0, -2.2);
+        const rightEdgeNear = project(CONFIG.LANE_WIDTH * 1.5, 0, -2.2);
+
+        // Track surface trapezoid
+        ctx.fillStyle = env.track;
+        ctx.beginPath();
+        ctx.moveTo(leftEdgeFar.sx, leftEdgeFar.sy);
+        ctx.lineTo(rightEdgeFar.sx, rightEdgeFar.sy);
+        ctx.lineTo(rightEdgeNear.sx, rightEdgeNear.sy);
+        ctx.lineTo(leftEdgeNear.sx, leftEdgeNear.sy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Outer border ink lines
+        ctx.strokeStyle = '#1A2230';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(leftEdgeFar.sx, leftEdgeFar.sy);
+        ctx.lineTo(leftEdgeNear.sx, leftEdgeNear.sy);
+        ctx.moveTo(rightEdgeFar.sx, rightEdgeFar.sy);
+        ctx.lineTo(rightEdgeNear.sx, rightEdgeNear.sy);
+        ctx.stroke();
+
+        // Lane dividers
+        ctx.strokeStyle = env.stripe;
+        ctx.lineWidth = 1.6;
+        [-CONFIG.LANE_WIDTH * 0.5, CONFIG.LANE_WIDTH * 0.5].forEach((lx) => {
+          const pFar = project(lx, 0, 128);
+          const pNear = project(lx, 0, -2.2);
+          ctx.beginPath();
+          ctx.moveTo(pFar.sx, pFar.sy);
+          ctx.lineTo(pNear.sx, pNear.sy);
+          ctx.stroke();
+        });
+
+        // Scrolling ruler ticks along the track for clear speed perception
+        const spacing = 8;
+        const offset = runDist % spacing;
+        ctx.strokeStyle = env.id === 'space' ? 'rgba(255,255,255,0.22)' : 'rgba(26,34,48,0.16)';
+        ctx.lineWidth = 1.2;
+        for (let z = spacing - offset; z < 90; z += spacing) {
+          const l = project(-CONFIG.LANE_WIDTH * 1.5, 0, z);
+          const r = project(CONFIG.LANE_WIDTH * 1.5, 0, z);
+          ctx.beginPath();
+          ctx.moveTo(l.sx, l.sy);
+          ctx.lineTo(r.sx, r.sy);
+          ctx.stroke();
+        }
+      }
+
+      function drawObstacle(obs) {
+        if (obs.z < -2 || obs.z > 90) return;
+        const base = project(obs.x, 0, obs.z);
+        const w = 1.85 * base.scale;
+
+        ctx.save();
+        if (obs.kind === 'low') {
+          const top = project(obs.x, 1.02, obs.z);
+          const h = Math.max(8, base.sy - top.sy);
+          ctx.fillStyle = '#B92B1C';
+          ctx.strokeStyle = '#1A2230';
+          ctx.lineWidth = 2;
+          ctx.fillRect(base.sx - w * 0.5, top.sy, w, h);
+          ctx.strokeRect(base.sx - w * 0.5, top.sy, w, h);
+          // Upward jump chevron cue
+          ctx.fillStyle = '#FBF8F1';
+          ctx.beginPath();
+          ctx.moveTo(base.sx, top.sy + h * 0.2);
+          ctx.lineTo(base.sx - w * 0.16, top.sy + h * 0.65);
+          ctx.lineTo(base.sx + w * 0.16, top.sy + h * 0.65);
+          ctx.closePath();
+          ctx.fill();
+        } else if (obs.kind === 'high') {
+          const bot = project(obs.x, 1.02, obs.z);
+          const top = project(obs.x, 2.25, obs.z);
+          const h = Math.max(8, bot.sy - top.sy);
+          // Side posts
+          ctx.strokeStyle = '#1A2230';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(base.sx - w * 0.48, base.sy);
+          ctx.lineTo(base.sx - w * 0.48, top.sy);
+          ctx.moveTo(base.sx + w * 0.48, base.sy);
+          ctx.lineTo(base.sx + w * 0.48, top.sy);
+          ctx.stroke();
+          // Overhead beam
+          ctx.fillStyle = '#E09F1F';
+          ctx.fillRect(base.sx - w * 0.52, top.sy, w * 1.04, h);
+          ctx.strokeRect(base.sx - w * 0.52, top.sy, w * 1.04, h);
+          // Downward slide chevron
+          ctx.fillStyle = '#1A2230';
+          ctx.beginPath();
+          ctx.moveTo(base.sx, bot.sy - h * 0.18);
+          ctx.lineTo(base.sx - w * 0.16, top.sy + h * 0.28);
+          ctx.lineTo(base.sx + w * 0.16, top.sy + h * 0.28);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          const top = project(obs.x, 2.35, obs.z);
+          const h = Math.max(12, base.sy - top.sy);
+          ctx.fillStyle = '#1A2230';
+          ctx.strokeStyle = '#FBF8F1';
+          ctx.lineWidth = 2;
+          ctx.fillRect(base.sx - w * 0.48, top.sy, w * 0.96, h);
+          ctx.strokeRect(base.sx - w * 0.48, top.sy, w * 0.96, h);
+          // Cross mark indicating impassable block
+          ctx.strokeStyle = '#E09F1F';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(base.sx - w * 0.24, top.sy + h * 0.25);
+          ctx.lineTo(base.sx + w * 0.24, top.sy + h * 0.75);
+          ctx.moveTo(base.sx + w * 0.24, top.sy + h * 0.25);
+          ctx.lineTo(base.sx - w * 0.24, top.sy + h * 0.75);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawCoin(c) {
+        if (c.z < -2 || c.z > 90) return;
+        const pos = project(c.x, c.y, c.z);
+        const r = Math.max(4, 0.36 * pos.scale);
+        ctx.save();
+        ctx.fillStyle = '#E09F1F';
+        ctx.strokeStyle = '#5A3400';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pos.sx, pos.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#5A3400';
+        ctx.beginPath();
+        ctx.arc(pos.sx, pos.sy, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPowerup(pu) {
+        if (pu.z < -2 || pu.z > 90) return;
+        const pos = project(pu.x, pu.y, pu.z);
+        const r = Math.max(7, 0.56 * pos.scale);
+        const codes = { magnet: 'M', slowmo: 't', shield: 'E', moon: 'g/2', hint: '?' };
+        ctx.save();
+        ctx.fillStyle = '#6D3B8E';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pos.sx, pos.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 ' + Math.max(10, Math.round(r * 0.85)) + 'px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(codes[pu.id] || '+', pos.sx, pos.sy);
+        ctx.restore();
+      }
+
+      function drawQuizGate(gate) {
+        if (!gate || gate.z < -2 || gate.z > 130) return;
+        const archTopY = 2.9;
+        const leftFar = project(-CONFIG.LANE_WIDTH * 1.5, archTopY, gate.z);
+        const rightFar = project(CONFIG.LANE_WIDTH * 1.5, archTopY, gate.z);
+
+        // Top lintel bar spanning all 3 lanes
+        ctx.save();
+        ctx.fillStyle = '#1B4D9E';
+        ctx.strokeStyle = '#1A2230';
+        ctx.lineWidth = 2;
+        const barH = Math.max(10, 0.45 * leftFar.scale);
+        ctx.fillRect(leftFar.sx, leftFar.sy - barH, rightFar.sx - leftFar.sx, barH);
+        ctx.strokeRect(leftFar.sx, leftFar.sy - barH, rightFar.sx - leftFar.sx, barH);
+
+        for (let lane = 0; lane < 3; lane++) {
+          const lx = ENTITIES.laneToX(lane);
+          const pBot = project(lx, 0, gate.z);
+          const pTop = project(lx, archTopY, gate.z);
+          const cardW = Math.max(54, CONFIG.LANE_WIDTH * 0.86 * pBot.scale);
+          const cardH = Math.max(24, (pBot.sy - pTop.sy) * 0.52);
+          const eliminated = gate.eliminatedLane === lane;
+
+          // Gate pillar lines
+          ctx.strokeStyle = '#1B4D9E';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(pBot.sx - cardW * 0.48, pBot.sy);
+          ctx.lineTo(pBot.sx - cardW * 0.48, pTop.sy);
+          ctx.moveTo(pBot.sx + cardW * 0.48, pBot.sy);
+          ctx.lineTo(pBot.sx + cardW * 0.48, pTop.sy);
+          ctx.stroke();
+
+          // Option placard
+          const cardY = pTop.sy + 6;
+          ctx.fillStyle = eliminated ? '#E2DDD1' : '#FFFFFF';
+          ctx.strokeStyle = eliminated ? '#9E947E' : '#1B4D9E';
+          ctx.lineWidth = 2;
+          ctx.fillRect(pBot.sx - cardW * 0.46, cardY, cardW * 0.92, cardH);
+          ctx.strokeRect(pBot.sx - cardW * 0.46, cardY, cardW * 0.92, cardH);
+
+          const text = eliminated ? 'Eliminada' : gate.options[lane];
+          ctx.fillStyle = eliminated ? '#64748B' : '#1A2230';
+          const fontSize = Math.max(10, Math.min(18, Math.round(cardW * 0.115)));
+          ctx.font = '700 ' + fontSize + 'px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, pBot.sx, cardY + cardH * 0.5, cardW * 0.84);
+        }
+        ctx.restore();
+      }
+
+      function drawPlayer(run) {
+        const p = run.player;
+        const ground = project(p.x, 0, 0);
+        const base = project(p.x, p.y, 0);
+
+        // Ground shadow scales inversely with jump height
+        const shadowScale = Math.max(0.4, 1 - p.y * 0.16);
+        ctx.save();
+        ctx.fillStyle = 'rgba(26, 34, 48, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(ground.sx, ground.sy, 0.48 * ground.scale * shadowScale, 0.16 * ground.scale * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Blink gracefully during invulnerability
+        if (run.invulnTimer > 0 && Math.floor(run.invulnTimer * 12) % 2 === 0) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        const isSliding = p.slideTimer > 0;
+        const bodyH = (isSliding ? 0.78 : 1.65) * base.scale * p.squashY;
+        const bodyW = (isSliding ? 1.15 : 0.78) * base.scale * p.squashX;
+
+        // Runner torso & lab coat silhouette
+        const topY = base.sy - bodyH;
+        ctx.fillStyle = '#1B4D9E';
+        ctx.strokeStyle = '#1A2230';
+        ctx.lineWidth = 2.5;
+
+        // Legs
+        const legSwing = isSliding ? 0 : Math.sin(p.stridePhase) * bodyW * 0.24;
+        ctx.beginPath();
+        ctx.moveTo(base.sx - bodyW * 0.22, base.sy - bodyH * 0.36);
+        ctx.lineTo(base.sx - bodyW * 0.22 - legSwing, base.sy);
+        ctx.moveTo(base.sx + bodyW * 0.22, base.sy - bodyH * 0.36);
+        ctx.lineTo(base.sx + bodyW * 0.22 + legSwing, base.sy);
+        ctx.stroke();
+
+        // Body
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(base.sx - bodyW * 0.42, topY + bodyH * 0.26, bodyW * 0.84, bodyH * 0.48);
+        ctx.strokeRect(base.sx - bodyW * 0.42, topY + bodyH * 0.26, bodyW * 0.84, bodyH * 0.48);
+
+        // Cobalt backpack / jetpack
+        ctx.fillStyle = '#1B4D9E';
+        ctx.fillRect(base.sx - bodyW * 0.32, topY + bodyH * 0.32, bodyW * 0.64, bodyH * 0.3);
+
+        // Head + goggles
+        const headR = Math.max(7, bodyW * 0.34);
+        ctx.fillStyle = '#F5D0A9';
+        ctx.beginPath();
+        ctx.arc(base.sx, topY + headR, headR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0B6E64';
+        ctx.fillRect(base.sx - headR * 0.68, topY + headR * 0.65, headR * 1.36, headR * 0.42);
+
+        // Active shield halo
+        if (run.activePowerup && run.activePowerup.id === 'shield') {
+          ctx.strokeStyle = '#0B6E64';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(base.sx, base.sy - bodyH * 0.5, bodyW * 0.85, bodyH * 0.66, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (let i = 0; i < ENTITIES.particles.length; i++) {
+          const pt = ENTITIES.particles[i];
+          if (!pt.active) continue;
+          const pos = project(pt.x, pt.y, pt.z);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pos.sx - pt.size * 0.5, pos.sy - pt.size * 0.5, pt.size, pt.size);
+          ctx.restore();
+        }
+      }
+
+      function drawDebugHitboxes(run) {
+        if (!STATE.debug.enabled) return;
+        ctx.save();
+        ctx.strokeStyle = '#10B981';
+        ctx.lineWidth = 2;
+        const p = run.player;
+        const pH = p.slideTimer > 0 ? 0.78 : 1.75;
+        const pb = project(p.x, p.y, 0);
+        const pt = project(p.x, p.y + pH, 0);
+        ctx.strokeRect(pb.sx - 0.45 * pb.scale, pt.sy, 0.9 * pb.scale, pb.sy - pt.sy);
+
+        ctx.strokeStyle = '#EF4444';
+        run.obstacles.forEach((obs) => {
+          if (obs.z < -2 || obs.z > 60) return;
+          const ob = project(obs.x, obs.kind === 'high' ? 1.02 : 0, obs.z);
+          const ot = project(obs.x, obs.kind === 'low' ? 0.92 : 2.3, obs.z);
+          ctx.strokeRect(ob.sx - 0.85 * ob.scale, ot.sy, 1.7 * ob.scale, ob.sy - ot.sy);
+        });
+        ctx.restore();
+      }
+
+      function renderScene() {
+        if (!ctx) return;
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const run = STATE.run;
+        const env = run
+          ? CONFIG.ENVIRONMENTS[run.envIndex % CONFIG.ENVIRONMENTS.length]
+          : CONFIG.ENVIRONMENTS[0];
+        const dist = run ? run.distance : (performance.now() * 0.008);
+
+        if (run && run.shakeTrauma > 0 && !STATE.settings.reducedMotion) {
+          const mag = run.shakeTrauma * run.shakeTrauma * 10;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        drawEnvironmentBackdrop(env, dist);
+        drawTrack(env, dist);
+
+        if (run) {
+          // Sort depth far-to-near
+          const drawItems = [];
+          run.obstacles.forEach((o) => drawItems.push({ z: o.z, fn: () => drawObstacle(o) }));
+          run.coins.forEach((c) => drawItems.push({ z: c.z, fn: () => drawCoin(c) }));
+          run.powerups.forEach((pu) => drawItems.push({ z: pu.z, fn: () => drawPowerup(pu) }));
+          if (run.activeGate) drawItems.push({ z: run.activeGate.z, fn: () => drawQuizGate(run.activeGate) });
+          drawItems.sort((a, b) => b.z - a.z);
+          drawItems.forEach((item) => item.fn());
+
+          drawPlayer(run);
+          drawParticles();
+          drawDebugHitboxes(run);
+        } else {
+          // Ambient idling runner preview behind title/profile overlays
+          const idleRun = {
+            player: { x: 0, y: 0, slideTimer: 0, squashX: 1, squashY: 1, stridePhase: dist * 0.45 },
+            invulnTimer: 0,
+            activePowerup: null
+          };
+          drawPlayer(idleRun);
+        }
+
+        ctx.restore();
+      }
+
+      return { init, resize, renderScene };
+    })();
+
+    // =========================================================================
+    // 13. UI/SCREENS
+    // =========================================================================
+    const UI = (() => {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      let pendingDeleteProfileId = null;
+      let activeLbTab = 'todos';
+
+      function makeSVG(size, paths) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('width', String(size));
+        svg.setAttribute('height', String(size));
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        paths.forEach((cfg) => {
+          const el = document.createElementNS(SVG_NS, cfg.tag);
+          Object.keys(cfg.attrs).forEach((k) => el.setAttribute(k, cfg.attrs[k]));
+          svg.appendChild(el);
+        });
+        return svg;
+      }
+
+      function iconLogo(size) {
+        return makeSVG(size, [
+          { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3', fill: '#E09F1F', stroke: '#1A2230' } },
+          { tag: 'ellipse', attrs: { cx: '12', cy: '12', rx: '10', ry: '4.2', transform: 'rotate(30 12 12)', stroke: '#1B4D9E' } },
+          { tag: 'ellipse', attrs: { cx: '12', cy: '12', rx: '10', ry: '4.2', transform: 'rotate(-30 12 12)', stroke: '#0B6E64' } }
+        ]);
+      }
+
+      function iconHeart(filled) {
+        return makeSVG(20, [
+          {
+            tag: 'path',
+            attrs: {
+              d: 'M12 20s-7-4.6-9-8.6C1.4 8.2 3.4 4.5 6.8 4.5c2 0 3.6 1.1 5.2 2.8 1.6-1.7 3.2-2.8 5.2-2.8 3.4 0 5.4 3.7 3.8 6.9-2 4-9 8.6-9 8.6z',
+              fill: filled ? '#B92B1C' : 'none',
+              stroke: filled ? '#1A2230' : '#9E947E'
+            }
+          }
+        ]);
+      }
+
+      function iconSound(on) {
+        if (on) {
+          return makeSVG(20, [
+            { tag: 'polygon', attrs: { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5', fill: '#1A2230' } },
+            { tag: 'path', attrs: { d: 'M15.5 8.5a5 5 0 0 1 0 7' } },
+            { tag: 'path', attrs: { d: 'M18.5 6a9 9 0 0 1 0 12' } }
+          ]);
+        }
+        return makeSVG(20, [
+          { tag: 'polygon', attrs: { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5' } },
+          { tag: 'line', attrs: { x1: '22', y1: '9', x2: '16', y2: '15', stroke: '#B92B1C' } },
+          { tag: 'line', attrs: { x1: '16', y1: '9', x2: '22', y2: '15', stroke: '#B92B1C' } }
+        ]);
+      }
+
+      function iconPause() {
+        return makeSVG(20, [
+          { tag: 'rect', attrs: { x: '6', y: '4', width: '4', height: '16', fill: '#1A2230' } },
+          { tag: 'rect', attrs: { x: '14', y: '4', width: '4', height: '16', fill: '#1A2230' } }
+        ]);
+      }
+
+      function iconCheck() {
+        return makeSVG(20, [
+          { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9', stroke: '#0B6E64' } },
+          { tag: 'polyline', attrs: { points: '8 12.5 11 15.5 16.5 9', stroke: '#0B6E64' } }
+        ]);
+      }
+
+      function iconCross() {
+        return makeSVG(20, [
+          { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9', stroke: '#B92B1C' } },
+          { tag: 'line', attrs: { x1: '9', y1: '9', x2: '15', y2: '15', stroke: '#B92B1C' } },
+          { tag: 'line', attrs: { x1: '15', y1: '9', x2: '9', y2: '15', stroke: '#B92B1C' } }
+        ]);
+      }
+
+      function iconSpark() {
+        return makeSVG(20, [
+          { tag: 'circle', attrs: { cx: '12', cy: '12', r: '9', stroke: '#6D3B8E' } },
+          { tag: 'path', attrs: { d: 'M12 7v5l3 2', stroke: '#6D3B8E' } }
+        ]);
+      }
+
+      const els = {
+        screens: {
+          profile: document.getElementById('screen-profile'),
+          menu: document.getElementById('screen-menu'),
+          mode: document.getElementById('screen-mode'),
+          tutorial: document.getElementById('screen-tutorial'),
+          paused: document.getElementById('screen-paused'),
+          gameOver: document.getElementById('screen-gameover'),
+          review: document.getElementById('screen-review'),
+          leaderboard: document.getElementById('screen-leaderboard')
+        },
+        storageWarning: document.getElementById('storage-warning'),
+        profileForm: document.getElementById('profile-form'),
+        inputName: document.getElementById('input-player-name'),
+        inputBirth: document.getElementById('input-birth-date'),
+        profileErr: document.getElementById('profile-form-error'),
+        savedSection: document.getElementById('saved-profiles-section'),
+        profileList: document.getElementById('profile-list'),
+        menuPlayerSummary: document.getElementById('menu-player-summary'),
+        modeRecNote: document.getElementById('mode-recommendation-note'),
+        hudScore: document.getElementById('hud-score'),
+        hudCombo: document.getElementById('hud-combo'),
+        hudLives: document.getElementById('hud-lives'),
+        hudGateBar: document.getElementById('hud-gate-bar'),
+        hudEnvName: document.getElementById('hud-env-name'),
+        hudDistance: document.getElementById('hud-distance'),
+        hudPowerup: document.getElementById('hud-powerup'),
+        hudPowerupIcon: document.getElementById('hud-powerup-icon'),
+        hudPowerupLabel: document.getElementById('hud-powerup-label'),
+        hudPowerupTimer: document.getElementById('hud-powerup-timer'),
+        hudMuteBtn: document.getElementById('hud-btn-mute'),
+        hudPauseBtn: document.getElementById('hud-btn-pause'),
+        quizBanner: document.getElementById('quiz-banner'),
+        quizTopic: document.getElementById('quiz-topic'),
+        quizCountdown: document.getElementById('quiz-countdown'),
+        quizPrompt: document.getElementById('quiz-prompt'),
+        quizOptionsRow: document.getElementById('quiz-options-row'),
+        toastFeedback: document.getElementById('toast-feedback'),
+        toastFeedbackIcon: document.getElementById('toast-feedback-icon'),
+        toastFeedbackTitle: document.getElementById('toast-feedback-title'),
+        toastFeedbackBody: document.getElementById('toast-feedback-body'),
+        toastTip: document.getElementById('toast-tip'),
+        toastTipIcon: document.getElementById('toast-tip-icon'),
+        toastTipTitle: document.getElementById('toast-tip-title'),
+        toastTipBody: document.getElementById('toast-tip-body'),
+        goMeta: document.getElementById('gameover-player-meta'),
+        goCelebration: document.getElementById('gameover-celebration'),
+        goCelebrationIcon: document.getElementById('gameover-celebration-icon'),
+        goCelebrationText: document.getElementById('gameover-celebration-text'),
+        goScore: document.getElementById('go-score'),
+        goAccuracy: document.getElementById('go-accuracy'),
+        goDistance: document.getElementById('go-distance'),
+        goTopicsText: document.getElementById('go-topics-text'),
+        btnGoReview: document.getElementById('btn-go-review'),
+        reviewSummary: document.getElementById('review-summary'),
+        reviewGroups: document.getElementById('review-groups'),
+        lbContainer: document.getElementById('lb-table-container'),
+        dlgDel: document.getElementById('dialog-delete-profile'),
+        dlgDelBody: document.getElementById('dlg-del-body'),
+        dlgClear: document.getElementById('dialog-clear-lb'),
+        inputClearConfirm: document.getElementById('input-clear-confirm'),
+        dlgClearErr: document.getElementById('dlg-clear-error'),
+        debugPanel: document.getElementById('debug-panel'),
+        debugInfo: document.getElementById('debug-info')
+      };
+
+      function showStorageWarning() {
+        els.storageWarning.hidden = false;
+      }
+
+      function applySettingsToDOM() {
+        document.documentElement.classList.toggle('large-text', !!STATE.settings.largeText);
+        document.documentElement.classList.toggle('reduced-motion', !!STATE.settings.reducedMotion);
+
+        const soundPairs = [
+          document.getElementById('set-sound-menu'),
+          document.getElementById('set-sound-pause')
+        ];
+        soundPairs.forEach((btn) => {
+          if (!btn) return;
+          btn.setAttribute('aria-pressed', String(STATE.settings.sound));
+          btn.querySelector('[data-val]').textContent = STATE.settings.sound ? 'Ativado' : 'Desativado';
+        });
+
+        const motionPairs = [
+          document.getElementById('set-motion-menu'),
+          document.getElementById('set-motion-pause')
+        ];
+        motionPairs.forEach((btn) => {
+          if (!btn) return;
+          btn.setAttribute('aria-pressed', String(STATE.settings.reducedMotion));
+          btn.querySelector('[data-val]').textContent = STATE.settings.reducedMotion ? 'Ativado' : 'Desativado';
+        });
+
+        const textPairs = [
+          document.getElementById('set-text-menu'),
+          document.getElementById('set-text-pause')
+        ];
+        textPairs.forEach((btn) => {
+          if (!btn) return;
+          btn.setAttribute('aria-pressed', String(STATE.settings.largeText));
+          btn.querySelector('[data-val]').textContent = STATE.settings.largeText ? 'Grande' : 'Normal';
+        });
+
+        els.hudMuteBtn.replaceChildren(iconSound(STATE.settings.sound));
+        els.hudMuteBtn.setAttribute('aria-label', STATE.settings.sound ? 'Silenciar som' : 'Ativar som');
+      }
+
+      function renderProfilesList() {
+        const list = PROFILES.list();
+        els.profileList.replaceChildren();
+        if (list.length === 0) {
+          els.savedSection.hidden = true;
+          return;
+        }
+        els.savedSection.hidden = false;
+        list.forEach((p) => {
+          const age = PROFILES.computeAge(p.birthDate);
+          const rec = PROFILES.recommendedMode(age);
+          const recLabel = (CONFIG.MODES[rec] && CONFIG.MODES[rec].label) || rec;
+
+          const row = document.createElement('div');
+          row.className = 'profile-item';
+
+          const info = document.createElement('div');
+          info.className = 'profile-item-info';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'profile-item-name';
+          nameSpan.textContent = p.name;
+
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'profile-item-meta';
+          metaSpan.textContent = age + ' anos · Sugerido: ' + recLabel;
+
+          info.appendChild(nameSpan);
+          info.appendChild(metaSpan);
+
+          const actions = document.createElement('div');
+          actions.className = 'profile-item-actions';
+
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'btn btn-primary btn-sm';
+          playBtn.textContent = 'Entrar';
+          playBtn.setAttribute('aria-label', 'Entrar como ' + p.name);
+          playBtn.addEventListener('click', () => {
+            AUDIO.unlock();
+            PROFILES.selectById(p.id);
+            STATE.selectedMode = PROFILES.recommendedMode(age);
+            transitionTo('menu');
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-sm';
+          delBtn.textContent = 'Eliminar';
+          delBtn.setAttribute('aria-label', 'Eliminar perfil ' + p.name);
+          delBtn.addEventListener('click', () => {
+            pendingDeleteProfileId = p.id;
+            els.dlgDelBody.textContent = 'Tens a certeza de que queres eliminar o perfil de "' + p.name + '" (' + age + ' anos)?';
+            if (typeof els.dlgDel.showModal === 'function') {
+              els.dlgDel.showModal();
+            } else {
+              els.dlgDel.setAttribute('open', '');
+            }
+          });
+
+          actions.appendChild(playBtn);
+          actions.appendChild(delBtn);
+
+          row.appendChild(info);
+          row.appendChild(actions);
+          els.profileList.appendChild(row);
+        });
+      }
+
+      function renderMenuSummary() {
+        const p = PROFILES.getActive();
+        if (!p) return;
+        const age = PROFILES.computeAge(p.birthDate);
+        const modeLabel = (CONFIG.MODES[STATE.selectedMode] && CONFIG.MODES[STATE.selectedMode].label) || STATE.selectedMode;
+        els.menuPlayerSummary.textContent = p.name + ' · ' + age + ' anos · Modo: ' + modeLabel;
+      }
+
+      function renderModeScreen() {
+        const p = PROFILES.getActive();
+        const age = p ? PROFILES.computeAge(p.birthDate) : 12;
+        const rec = PROFILES.recommendedMode(age);
+        const recLabel = CONFIG.MODES[rec].label;
+        els.modeRecNote.textContent = p
+          ? 'Com ' + age + ' anos, recomendamos o nível ' + recLabel + ', mas podes escolher qualquer modo.'
+          : 'Seleciona o nível de física adequado à tua corrida.';
+
+        document.querySelectorAll('.mode-card').forEach((card) => {
+          const m = card.getAttribute('data-mode');
+          card.setAttribute('aria-pressed', String(m === STATE.selectedMode));
+          const recEl = card.querySelector('[data-rec]');
+          recEl.textContent = m === rec ? 'Recomendado para a tua idade' : '';
+        });
+      }
+
+      function renderLeaderboard() {
+        document.querySelectorAll('[data-lb-tab]').forEach((tab) => {
+          const isSel = tab.getAttribute('data-lb-tab') === activeLbTab;
+          tab.setAttribute('aria-selected', String(isSel));
+        });
+
+        const rows = LEADERBOARD.getTop(activeLbTab);
+        const activeProfile = PROFILES.getActive();
+        els.lbContainer.replaceChildren();
+
+        if (rows.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = 'Ainda sem recordes. Joga a primeira partida!';
+          els.lbContainer.appendChild(empty);
+          return;
+        }
+
+        const table = document.createElement('table');
+        table.className = 'lb-table';
+
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        ['Pos.', 'Jogador', 'Idade', 'Modo', 'Pontuação', 'Precisão', 'Data'].forEach((title) => {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = title;
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        rows.forEach((row, index) => {
+          const tr = document.createElement('tr');
+          if (activeProfile && row.profileId === activeProfile.id) {
+            tr.className = 'is-current-player';
+          }
+
+          const modeLabel = (CONFIG.MODES[row.mode] && CONFIG.MODES[row.mode].label) || row.mode;
+          const dateStr = new Date(row.timestamp).toLocaleDateString('pt-PT');
+
+          const cells = [
+            { text: String(index + 1) + 'º', cls: 'tabular' },
+            { text: row.name, cls: '' },
+            { text: row.age + ' anos', cls: '' },
+            { text: modeLabel, cls: '' },
+            { text: String(row.score), cls: 'tabular' },
+            { text: row.accuracy + '%', cls: 'tabular' },
+            { text: dateStr, cls: 'tabular' }
+          ];
+
+          cells.forEach((cell) => {
+            const td = document.createElement('td');
+            if (cell.cls) td.className = cell.cls;
+            td.textContent = cell.text;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        els.lbContainer.appendChild(table);
+      }
+
+      function renderGameOver() {
+        const snap = STATE.lastRunSnapshot;
+        if (!snap) return;
+        const modeLabel = (CONFIG.MODES[snap.mode] && CONFIG.MODES[snap.mode].label) || snap.mode;
+        els.goMeta.textContent = snap.playerName + ' · ' + snap.age + ' anos · ' + modeLabel;
+        els.goScore.textContent = String(snap.score);
+        els.goAccuracy.textContent = snap.accuracy + '% (' + snap.questionsCorrect + '/' + snap.questionsAnswered + ')';
+        els.goDistance.textContent = snap.distance + ' m';
+
+        if (snap.isPersonalBest || snap.inTop10) {
+          els.goCelebration.classList.add('visible');
+          els.goCelebrationIcon.replaceChildren(iconCheck());
+          if (snap.isPersonalBest && snap.inTop10) {
+            els.goCelebrationText.textContent = 'Novo recorde pessoal e entrada no Top 10 deste dispositivo!';
+          } else if (snap.isPersonalBest) {
+            els.goCelebrationText.textContent = 'Novo recorde pessoal alcançado neste modo!';
+          } else {
+            els.goCelebrationText.textContent = 'Entraste no Top 10 dos Melhores Jogadores!';
+          }
+        } else {
+          els.goCelebration.classList.remove('visible');
+        }
+
+        if (snap.mistakes.length === 0) {
+          els.goTopicsText.textContent = snap.questionsAnswered > 0
+            ? 'Excelente! Acertaste todas as perguntas de física desta corrida.'
+            : 'Ainda não chegaste à primeira porta de física. Tenta sobreviver mais alguns metros!';
+          els.btnGoReview.disabled = true;
+        } else {
+          const topicCounts = {};
+          snap.mistakes.forEach((m) => {
+            topicCounts[m.topic] = (topicCounts[m.topic] || 0) + 1;
+          });
+          const summary = Object.keys(topicCounts)
+            .map((t) => t + ' (' + topicCounts[t] + ')')
+            .join(' · ');
+          els.goTopicsText.textContent = summary;
+          els.btnGoReview.disabled = false;
+        }
+      }
+
+      function renderReview() {
+        const snap = STATE.lastRunSnapshot;
+        els.reviewGroups.replaceChildren();
+        if (!snap || snap.mistakes.length === 0) {
+          els.reviewSummary.textContent = 'Não há erros registados nesta corrida.';
+          return;
+        }
+        els.reviewSummary.textContent = 'Revê os conceitos que falhaste (' + snap.mistakes.length + ' perguntas):';
+
+        const grouped = {};
+        snap.mistakes.forEach((m) => {
+          if (!grouped[m.topic]) grouped[m.topic] = [];
+          grouped[m.topic].push(m);
+        });
+
+        Object.keys(grouped).forEach((topic) => {
+          const groupDiv = document.createElement('div');
+          groupDiv.className = 'review-topic-group';
+
+          const h3 = document.createElement('h3');
+          h3.textContent = topic + ' (' + grouped[topic].length + ')';
+          groupDiv.appendChild(h3);
+
+          grouped[topic].forEach((item) => {
+            const card = document.createElement('div');
+            card.className = 'review-card';
+
+            const qP = document.createElement('p');
+            qP.style.fontWeight = '700';
+            qP.textContent = item.prompt;
+            card.appendChild(qP);
+
+            const ansDiv = document.createElement('div');
+            ansDiv.className = 'review-answers';
+
+            const chosenSpan = document.createElement('span');
+            chosenSpan.style.color = 'var(--accent-vermilion)';
+            chosenSpan.textContent = 'A tua resposta: ' + item.chosenText;
+
+            const corrSpan = document.createElement('span');
+            corrSpan.style.color = 'var(--accent-teal)';
+            corrSpan.style.fontWeight = '700';
+            corrSpan.textContent = 'Correta: ' + item.correctText;
+
+            ansDiv.appendChild(chosenSpan);
+            ansDiv.appendChild(corrSpan);
+            card.appendChild(ansDiv);
+
+            const expP = document.createElement('p');
+            expP.className = 'muted';
+            expP.style.marginBottom = '0';
+            expP.textContent = item.explanation;
+            card.appendChild(expP);
+
+            groupDiv.appendChild(card);
+          });
+
+          els.reviewGroups.appendChild(groupDiv);
+        });
+      }
+
+      let lastLivesRendered = -1;
+      let lastScoreRendered = '';
+      let lastDistRendered = '';
+      let lastComboRendered = '';
+      let lastPctRendered = -1;
+      let lastPowerupStr = '';
+
+      function updateHUD(force) {
+        const run = STATE.run;
+        if (!run) return;
+        const scoreStr = String(Math.round(run.score));
+        if (force || scoreStr !== lastScoreRendered) {
+          lastScoreRendered = scoreStr;
+          els.hudScore.textContent = scoreStr;
+        }
+        const comboStr = '×' + run.combo;
+        if (force || comboStr !== lastComboRendered) {
+          lastComboRendered = comboStr;
+          els.hudCombo.textContent = comboStr;
+        }
+        const distStr = Math.floor(run.distance) + ' m';
+        if (force || distStr !== lastDistRendered) {
+          lastDistRendered = distStr;
+          els.hudDistance.textContent = distStr;
+        }
+
+        const env = CONFIG.ENVIRONMENTS[run.envIndex % CONFIG.ENVIRONMENTS.length];
+        if (els.hudEnvName.textContent !== env.name) {
+          els.hudEnvName.textContent = env.name;
+        }
+
+        if (force || lastLivesRendered !== run.lives) {
+          lastLivesRendered = run.lives;
+          els.hudLives.replaceChildren();
+          for (let i = 0; i < CONFIG.MAX_LIVES; i++) {
+            const span = document.createElement('span');
+            span.className = 'life-pip';
+            span.appendChild(iconHeart(i < run.lives));
+            els.hudLives.appendChild(span);
+          }
+          els.hudLives.setAttribute('aria-label', run.lives + ' de ' + CONFIG.MAX_LIVES + ' vidas');
+        }
+
+        const pct = run.activeGate
+          ? 100
+          : Math.min(100, Math.round((run.quizElapsed / run.nextQuizTimer) * 100));
+        if (force || pct !== lastPctRendered) {
+          lastPctRendered = pct;
+          els.hudGateBar.style.width = pct + '%';
+        }
+
+        let puStr = '';
+        if (run.activePowerup) {
+          const cfg = CONFIG.POWERUPS[run.activePowerup.id];
+          puStr = cfg.label + '|' + run.activePowerup.remaining.toFixed(1) + ' s';
+          if (puStr !== lastPowerupStr) {
+            lastPowerupStr = puStr;
+            els.hudPowerup.classList.add('active');
+            els.hudPowerupLabel.textContent = cfg.label;
+            els.hudPowerupTimer.textContent = run.activePowerup.remaining.toFixed(1) + ' s';
+          }
+        } else if (run.hasHintCharge) {
+          puStr = 'hint';
+          if (puStr !== lastPowerupStr) {
+            lastPowerupStr = puStr;
+            els.hudPowerup.classList.add('active');
+            els.hudPowerupLabel.textContent = 'Pista pronta';
+            els.hudPowerupTimer.textContent = 'Próx. porta';
+          }
+        } else if (lastPowerupStr !== '') {
+          lastPowerupStr = '';
+          els.hudPowerup.classList.remove('active');
+        }
+      }
+
+      function updateQuizBanner(gate) {
+        if (!gate) {
+          els.quizBanner.classList.remove('active');
+          lastCountdownText = '';
+          lastCountdownLane = -1;
+          return;
+        }
+        els.quizBanner.classList.add('active');
+        els.quizTopic.textContent = gate.question.topic + ' · ' + gate.question.difficulty;
+        els.quizPrompt.textContent = gate.question.prompt;
+        const btns = els.quizOptionsRow.querySelectorAll('.quiz-lane-btn');
+        btns.forEach((btn, idx) => {
+          btn.querySelector('.opt-text').textContent = gate.options[idx];
+          btn.classList.toggle('eliminated', gate.eliminatedLane === idx);
+          btn.disabled = gate.eliminatedLane === idx;
+        });
+      }
+
+      let lastCountdownText = '';
+      let lastCountdownLane = -1;
+      function updateQuizCountdown(gate, speed) {
+        const secs = Math.max(0, gate.z / Math.max(1, speed));
+        const text = secs.toFixed(1) + ' s';
+        if (text !== lastCountdownText) {
+          lastCountdownText = text;
+          els.quizCountdown.textContent = text;
+        }
+        const curLane = STATE.run ? STATE.run.player.targetLane : 1;
+        if (curLane !== lastCountdownLane) {
+          lastCountdownLane = curLane;
+          els.quizOptionsRow.querySelectorAll('.quiz-lane-btn').forEach((btn, idx) => {
+            btn.classList.toggle('selected', idx === curLane);
+          });
+        }
+      }
+
+      function showFeedbackToast(tone, title, body, duration) {
+        els.toastFeedback.className = 'hud-toast visible tone-' + tone;
+        els.toastFeedbackIcon.replaceChildren(
+          tone === 'correct' ? iconCheck() : (tone === 'wrong' ? iconCross() : iconSpark())
+        );
+        els.toastFeedbackTitle.textContent = title;
+        els.toastFeedbackBody.textContent = body;
+        if (STATE.run) {
+          STATE.run.toastFeedbackTimer = duration || 4.0;
+        }
+      }
+
+      function showTipToast(title, body) {
+        els.toastTip.classList.add('visible');
+        els.toastTipIcon.replaceChildren(iconSpark());
+        els.toastTipTitle.textContent = title;
+        els.toastTipBody.textContent = body;
+        if (STATE.run) {
+          STATE.run.toastTipTimer = 4.2;
+        }
+      }
+
+      function hideToasts() {
+        els.toastFeedback.classList.remove('visible');
+        els.toastTip.classList.remove('visible');
+      }
+
+      function updateToastTimers(dt) {
+        const run = STATE.run;
+        if (!run) return;
+        if (run.toastFeedbackTimer > 0) {
+          run.toastFeedbackTimer -= dt;
+          if (run.toastFeedbackTimer <= 0) {
+            els.toastFeedback.classList.remove('visible');
+          }
+        }
+        if (run.toastTipTimer > 0) {
+          run.toastTipTimer -= dt;
+          if (run.toastTipTimer <= 0) {
+            els.toastTip.classList.remove('visible');
+          }
+        }
+      }
+
+      function syncScreens() {
+        Object.keys(els.screens).forEach((key) => {
+          els.screens[key].classList.toggle('active', key === STATE.current);
+        });
+
+        if (STATE.current === 'profile') {
+          renderProfilesList();
+          els.profileErr.textContent = '';
+        } else if (STATE.current === 'menu') {
+          renderMenuSummary();
+        } else if (STATE.current === 'mode') {
+          renderModeScreen();
+        } else if (STATE.current === 'gameOver') {
+          renderGameOver();
+        } else if (STATE.current === 'review') {
+          renderReview();
+        } else if (STATE.current === 'leaderboard') {
+          renderLeaderboard();
+        }
+      }
+
+      function bindEvents() {
+        document.getElementById('brand-logo-slot').replaceChildren(iconLogo(42));
+        document.getElementById('menu-logo-slot').replaceChildren(iconLogo(38));
+        els.hudPauseBtn.replaceChildren(iconPause());
+        els.hudPowerupIcon.replaceChildren(iconSpark());
+
+        if (!STORAGE.isAvailable()) {
+          showStorageWarning();
+        }
+
+        // Profile form submission
+        els.profileForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          AUDIO.unlock();
+          if (els.inputBirth.validity && els.inputBirth.validity.badInput) {
+            els.profileErr.textContent = 'Essa data não existe no calendário. Verifica o dia e o mês.';
+            return;
+          }
+          const res = PROFILES.createOrSelect(els.inputName.value, els.inputBirth.value);
+          if (!res.ok) {
+            els.profileErr.textContent = res.error;
+            return;
+          }
+          els.profileErr.textContent = '';
+          els.inputName.value = '';
+          els.inputBirth.value = '';
+          STATE.selectedMode = PROFILES.recommendedMode(res.age);
+          transitionTo('menu');
+        });
+
+        // Delete profile confirmation
+        document.getElementById('dlg-del-confirm').addEventListener('click', () => {
+          if (pendingDeleteProfileId) {
+            PROFILES.remove(pendingDeleteProfileId);
+            pendingDeleteProfileId = null;
+          }
+          if (typeof els.dlgDel.close === 'function') els.dlgDel.close();
+          else els.dlgDel.removeAttribute('open');
+          renderProfilesList();
+        });
+        document.getElementById('dlg-del-cancel').addEventListener('click', () => {
+          pendingDeleteProfileId = null;
+          if (typeof els.dlgDel.close === 'function') els.dlgDel.close();
+          else els.dlgDel.removeAttribute('open');
+        });
+
+        // Navigation buttons
+        document.getElementById('btn-profile-leaderboard').addEventListener('click', () => transitionTo('leaderboard'));
+        document.getElementById('btn-menu-play').addEventListener('click', () => startRun(STATE.selectedMode));
+        document.getElementById('btn-menu-mode').addEventListener('click', () => transitionTo('mode'));
+        document.getElementById('btn-menu-tutorial').addEventListener('click', () => transitionTo('tutorial'));
+        document.getElementById('btn-menu-leaderboard').addEventListener('click', () => transitionTo('leaderboard'));
+        document.getElementById('btn-menu-switch-profile').addEventListener('click', () => transitionTo('profile'));
+
+        // Mode cards
+        document.querySelectorAll('.mode-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            STATE.selectedMode = card.getAttribute('data-mode');
+            renderModeScreen();
+          });
+        });
+        document.getElementById('btn-mode-start').addEventListener('click', () => startRun(STATE.selectedMode));
+        document.getElementById('btn-mode-back').addEventListener('click', () => transitionTo('menu'));
+
+        // Tutorial
+        document.getElementById('btn-tutorial-play').addEventListener('click', () => startRun(STATE.selectedMode));
+        document.getElementById('btn-tutorial-back').addEventListener('click', () => transitionTo('menu'));
+
+        // HUD actions
+        els.hudMuteBtn.addEventListener('click', (e) => {
+          e.currentTarget.blur();
+          toggleSound();
+        });
+        els.hudPauseBtn.addEventListener('click', (e) => {
+          e.currentTarget.blur();
+          if (STATE.current === 'playing') transitionTo('paused');
+          else if (STATE.current === 'paused') transitionTo('playing');
+        });
+
+        // Clicking a quiz lane button in HUD steers to that lane
+        els.quizOptionsRow.querySelectorAll('.quiz-lane-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.currentTarget.blur();
+            if (!STATE.run || STATE.current !== 'playing') return;
+            const lane = Number(btn.getAttribute('data-lane'));
+            if (lane >= 0 && lane <= 2) {
+              STATE.run.player.targetLane = lane;
+            }
+          });
+        });
+
+        // Pause screen buttons
+        document.getElementById('btn-pause-resume').addEventListener('click', () => transitionTo('playing'));
+        document.getElementById('btn-pause-restart').addEventListener('click', () => startRun(STATE.selectedMode));
+        document.getElementById('btn-pause-menu').addEventListener('click', () => transitionTo('menu'));
+
+        // Game Over buttons
+        document.getElementById('btn-go-again').addEventListener('click', () => startRun(STATE.selectedMode));
+        document.getElementById('btn-go-review').addEventListener('click', () => transitionTo('review'));
+        document.getElementById('btn-go-leaderboard').addEventListener('click', () => transitionTo('leaderboard'));
+        document.getElementById('btn-go-profile').addEventListener('click', () => transitionTo('profile'));
+
+        // Review buttons
+        document.getElementById('btn-review-again').addEventListener('click', () => startRun(STATE.selectedMode));
+        document.getElementById('btn-review-back').addEventListener('click', () => transitionTo('gameOver'));
+
+        // Leaderboard tabs & actions
+        document.querySelectorAll('[data-lb-tab]').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            activeLbTab = tab.getAttribute('data-lb-tab');
+            renderLeaderboard();
+          });
+        });
+
+        document.getElementById('btn-lb-export').addEventListener('click', () => {
+          const csv = LEADERBOARD.buildCSV(activeLbTab);
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'fisica-em-corrida-' + activeLbTab + '.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('btn-lb-clear').addEventListener('click', () => {
+          els.inputClearConfirm.value = '';
+          els.dlgClearErr.textContent = '';
+          if (typeof els.dlgClear.showModal === 'function') els.dlgClear.showModal();
+          else els.dlgClear.setAttribute('open', '');
+        });
+
+        document.getElementById('dlg-clear-confirm').addEventListener('click', () => {
+          const typed = els.inputClearConfirm.value.trim().toUpperCase();
+          if (typed !== 'APAGAR') {
+            els.dlgClearErr.textContent = 'Escreve exatamente APAGAR para confirmar.';
+            return;
+          }
+          LEADERBOARD.clearAll();
+          if (typeof els.dlgClear.close === 'function') els.dlgClear.close();
+          else els.dlgClear.removeAttribute('open');
+          renderLeaderboard();
+        });
+
+        document.getElementById('dlg-clear-cancel').addEventListener('click', () => {
+          if (typeof els.dlgClear.close === 'function') els.dlgClear.close();
+          else els.dlgClear.removeAttribute('open');
+        });
+
+        document.getElementById('btn-lb-back').addEventListener('click', () => {
+          const dest = STATE.previousBeforeLeaderboard || 'menu';
+          transitionTo(dest === 'leaderboard' ? 'menu' : dest);
+        });
+
+        // Settings buttons (synced between menu and pause)
+        function toggleSound() {
+          STATE.settings.sound = !STATE.settings.sound;
+          if (STATE.settings.sound) AUDIO.unlock();
+          STORAGE.setJSON(STORAGE.KEYS.settings, STATE.settings);
+          applySettingsToDOM();
+        }
+        function toggleMotion() {
+          STATE.settings.reducedMotion = !STATE.settings.reducedMotion;
+          STORAGE.setJSON(STORAGE.KEYS.settings, STATE.settings);
+          applySettingsToDOM();
+        }
+        function toggleText() {
+          STATE.settings.largeText = !STATE.settings.largeText;
+          STORAGE.setJSON(STORAGE.KEYS.settings, STATE.settings);
+          applySettingsToDOM();
+        }
+
+        document.getElementById('set-sound-menu').addEventListener('click', toggleSound);
+        document.getElementById('set-sound-pause').addEventListener('click', toggleSound);
+        document.getElementById('set-motion-menu').addEventListener('click', toggleMotion);
+        document.getElementById('set-motion-pause').addEventListener('click', toggleMotion);
+        document.getElementById('set-text-menu').addEventListener('click', toggleText);
+        document.getElementById('set-text-pause').addEventListener('click', toggleText);
+
+        // Debug actions
+        document.getElementById('dbg-force-gate').addEventListener('click', () => {
+          if (STATE.run && STATE.current === 'playing' && !STATE.run.activeGate) {
+            QUIZ.spawnGate(STATE.run);
+          }
+        });
+        document.getElementById('dbg-force-gameover').addEventListener('click', () => {
+          if (STATE.run && STATE.current === 'playing') {
+            STATE.run.lives = 0;
+            endRun(STATE.run);
+          }
+        });
+
+        applySettingsToDOM();
+      }
+
+      return {
+        bindEvents,
+        syncScreens,
+        applySettingsToDOM,
+        showStorageWarning,
+        updateHUD,
+        updateQuizBanner,
+        updateQuizCountdown,
+        showFeedbackToast,
+        showTipToast,
+        hideToasts,
+        updateToastTimers
+      };
+    })();
+
+    // =========================================================================
+    // 14. MAIN LOOP
+    // =========================================================================
+    function startRun(modeId) {
+      AUDIO.unlock();
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      resetGame(modeId || STATE.selectedMode);
+      if (STATE.current === 'paused') {
+        transitionTo('playing');
+      } else {
+        transitionTo('playing');
+      }
+    }
+
+    function endRun(run) {
+      const profile = PROFILES.getActive();
+      const age = profile ? PROFILES.computeAge(profile.birthDate) : 12;
+      const accuracy = run.questionsAnswered > 0
+        ? Math.round((run.questionsCorrect / run.questionsAnswered) * 100)
+        : 0;
+
+      const snapshot = {
+        playerName: profile ? profile.name : 'Visitante',
+        age: age !== null ? age : 12,
+        mode: run.mode,
+        score: Math.round(run.score),
+        distance: Math.floor(run.distance),
+        questionsAnswered: run.questionsAnswered,
+        questionsCorrect: run.questionsCorrect,
+        accuracy,
+        mistakes: run.mistakes.slice(),
+        inTop10: false,
+        isPersonalBest: false
+      };
+
+      if (profile) {
+        const res = LEADERBOARD.recordRun(profile, snapshot.age, snapshot);
+        snapshot.inTop10 = res.inTop10;
+        snapshot.isPersonalBest = res.isPersonalBest;
+      }
+
+      STATE.lastRunSnapshot = snapshot;
+      AUDIO.play('gameover');
+      UI.updateQuizBanner(null);
+      UI.hideToasts();
+      transitionTo('gameOver');
+    }
+
+    let lastFrameTime = performance.now();
+
+    function mainLoop(now) {
+      const rawDt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+      const dt = Math.max(0, Math.min(rawDt, CONFIG.MAX_DT));
+
+      // FPS counter for ?debug=1
+      STATE.debug.frameCount += 1;
+      STATE.debug.fpsTimer += rawDt;
+      if (STATE.debug.fpsTimer >= 0.5) {
+        STATE.debug.fps = Math.round(STATE.debug.frameCount / STATE.debug.fpsTimer);
+        STATE.debug.frameCount = 0;
+        STATE.debug.fpsTimer = 0;
+      }
+
+      if (INPUT.consume('mute')) {
+        STATE.settings.sound = !STATE.settings.sound;
+        STORAGE.setJSON(STORAGE.KEYS.settings, STATE.settings);
+        UI.applySettingsToDOM();
+      }
+
+      if (INPUT.consume('pause')) {
+        if (STATE.current === 'playing') transitionTo('paused');
+        else if (STATE.current === 'paused') transitionTo('playing');
+      }
+
+      if (STATE.current === 'playing' && STATE.run) {
+        const run = STATE.run;
+
+        // Player one-shot actions
+        if (INPUT.consume('left') && run.player.targetLane > 0) {
+          run.player.targetLane -= 1;
+        }
+        if (INPUT.consume('right') && run.player.targetLane < 2) {
+          run.player.targetLane += 1;
+        }
+        if (INPUT.consume('jump') && run.player.grounded) {
+          run.player.vy = CONFIG.JUMP_VELOCITY;
+          run.player.grounded = false;
+          run.player.slideTimer = 0;
+          if (!STATE.settings.reducedMotion) {
+            run.player.squashX = 0.85;
+            run.player.squashY = 1.18;
+          }
+          AUDIO.play('jump');
+        }
+        if (INPUT.consume('slide')) {
+          if (run.player.grounded) {
+            run.player.slideTimer = CONFIG.SLIDE_DURATION;
+            AUDIO.play('slide');
+          } else if (run.player.vy > -18) {
+            // Fast-fall slam into slide
+            run.player.vy = -20;
+            run.player.slideTimer = CONFIG.SLIDE_DURATION;
+            AUDIO.play('slide');
+          }
+        }
+
+        // Hitstop pauses simulation physics briefly while rendering & shake continue
+        if (run.hitstopTimer > 0) {
+          run.hitstopTimer = Math.max(0, run.hitstopTimer - dt);
+        } else {
+          const isSlowMo = run.activePowerup && run.activePowerup.id === 'slowmo';
+          const worldScale = isSlowMo ? 0.6 : 1.0;
+          const worldDt = dt * worldScale;
+
+          // Speed ramp with cap + temporary boost
+          run.baseSpeed = Math.min(run.maxSpeed, run.baseSpeed + run.speedAccel * worldDt);
+          if (run.boostTimer > 0) {
+            run.boostTimer = Math.max(0, run.boostTimer - dt);
+          }
+          const modeCfg = CONFIG.MODES[run.mode] || CONFIG.MODES.explorador;
+          run.speed = run.baseSpeed + (run.boostTimer > 0 ? modeCfg.boostDelta : 0);
+
+          // Distance, environment progression & survival score
+          const dDist = run.speed * worldDt;
+          run.distance += dDist;
+          run.score += dDist * 0.6 * run.combo;
+          run.envIndex = Math.floor(run.distance / CONFIG.ENV_DISTANCE_STEP);
+
+          // Timers
+          if (run.invulnTimer > 0) run.invulnTimer = Math.max(0, run.invulnTimer - dt);
+          if (run.activePowerup) {
+            run.activePowerup.remaining -= dt;
+            if (run.activePowerup.remaining <= 0) {
+              run.activePowerup = null;
+            }
+          }
+
+          // Spawners
+          if (!run.activeGate) {
+            run.quizElapsed += dt;
+            if (run.quizElapsed >= run.nextQuizTimer) {
+              QUIZ.spawnGate(run);
+            }
+          }
+
+          if (!run.activeGate) {
+            run.obstacleTimer -= worldDt;
+            if (run.obstacleTimer <= 0) {
+              ENTITIES.spawnObstacleWave(run);
+              run.obstacleTimer = Math.max(0.68, modeCfg.spawnInterval - (run.baseSpeed - modeCfg.baseSpeed) * 0.02);
+            }
+          }
+
+          run.coinTimer -= worldDt;
+          if (run.coinTimer <= 0) {
+            ENTITIES.spawnCoinArc(run);
+            run.coinTimer = 1.6 + Math.random() * 1.4;
+          }
+
+          run.powerupTimer -= dt;
+          if (run.powerupTimer <= 0) {
+            ENTITIES.spawnPowerup(run);
+            run.powerupTimer = 11 + Math.random() * 6;
+          }
+
+          ENTITIES.updatePlayerKinematics(run, dt);
+          COLLISIONS.step(run, worldDt);
+          ENTITIES.updateParticles(dt);
+          UI.updateToastTimers(dt);
+        }
+
+        if (run.shakeTrauma > 0) {
+          run.shakeTrauma = Math.max(0, run.shakeTrauma - dt * 2.2);
+        }
+
+        if (STATE.current === 'playing') {
+          UI.updateHUD(false);
+        }
+      }
+
+      // Debug info update
+      if (STATE.debug.enabled) {
+        const run = STATE.run;
+        const p = run && run.player;
+        document.getElementById('debug-info').textContent =
+          'FPS: ' + STATE.debug.fps +
+          ' | Estado: ' + STATE.current +
+          (p ? ' | y=' + p.y.toFixed(2) + ' vy=' + p.vy.toFixed(2) + ' g=' + p.gravity.toFixed(1) + ' v=' + run.speed.toFixed(1) : '');
+      }
+
+      RENDER.renderScene();
+      requestAnimationFrame(mainLoop);
+    }
+
+    // Boot sequence
+    (function boot() {
+      const savedSettings = STORAGE.getJSON(STORAGE.KEYS.settings, null);
+      if (savedSettings && typeof savedSettings === 'object') {
+        STATE.settings.sound = savedSettings.sound !== false;
+        STATE.settings.reducedMotion = !!savedSettings.reducedMotion;
+        STATE.settings.largeText = !!savedSettings.largeText;
+      } else if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        STATE.settings.reducedMotion = true;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('debug') === '1') {
+        STATE.debug.enabled = true;
+        document.getElementById('debug-panel').classList.add('active');
+      }
+
+      const canvasEl = document.getElementById('game-canvas');
+      RENDER.init(canvasEl);
+      INPUT.init(canvasEl);
+      UI.bindEvents();
+      UI.syncScreens();
+
+      if (params.get('autostart') === '1') {
+        // Ensure a valid temporary profile exists for autostart testing
+        if (!PROFILES.getActive()) {
+          PROFILES.createOrSelect('Teste Física', '2012-05-10');
+        }
+        transitionTo('menu');
+        startRun('aventureiro');
+      }
+
+      // Public test/inspection bridge (non-intrusive)
+      window.__FEC__ = {
+        CONFIG,
+        STATE,
+        STORAGE,
+        PROFILES,
+        LEADERBOARD,
+        QUESTIONS,
+        QUIZ,
+        ENTITIES,
+        COLLISIONS,
+        transitionTo,
+        resetGame,
+        startRun,
+        endRun
+      };
+
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>

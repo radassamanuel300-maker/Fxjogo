@@ -1,0 +1,6 @@
+{
+  "name": "Física em Corrida",
+  "description": "Jogo educativo de corrida infinita em português europeu que ensina física através de cinemática real e portas de perguntas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
